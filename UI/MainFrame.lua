@@ -1,0 +1,593 @@
+local _, ns = ...
+
+local MainFrame = {}
+ns.MainFrame = MainFrame
+
+local frame
+local cardPool = {}
+local listPool = {}
+local categoryButtons = {}
+
+local filterState = {
+    tab = "browser",      -- "browser" | "mystore"
+    category = "All",     -- "All" | "Portals" | "Summons" | "Lockpicking" | "Enchants" | "Favorites"
+    zone = "",
+    search = "",
+    openOnly = false,
+}
+
+local SORT_OPTIONS = {
+    { id = "online", label = "Sort: Online First" },
+    { id = "zone",   label = "Sort: My Zone First" },
+    { id = "price",  label = "Sort: Lowest Price" },
+}
+
+local function GetStatusRank(status)
+    if status == "Open" then return 0 end
+    if status == "Busy" then return 1 end
+    return 2
+end
+
+local function ParseGoldValue(priceStr)
+    if not priceStr then return 9999 end
+    local lower = priceStr:lower()
+    if lower:find("tip") or lower:find("free") then return 0 end
+    local g = tonumber(priceStr:match("(%d+)g")) or 0
+    local s = tonumber(priceStr:match("(%d+)s")) or 0
+    return g + (s / 100)
+end
+
+local function StoreMatchesCategory(store, cat)
+    if cat == "All" then return true end
+    if cat == "Favorites" then return ns.StoreManager:IsFavorite(store.owner) end
+    for _, c in ipairs(store.categories or {}) do
+        if c == cat then return true end
+    end
+    for _, srv in ipairs(store.services or {}) do
+        if srv.active ~= false and srv.category == cat then return true end
+    end
+    return false
+end
+
+local function GetFilteredStores()
+    local raw = ns.StoreManager:GetAllStores()
+    local out = {}
+    local q = (filterState.search or ""):lower():trim()
+    local zFilter = (filterState.zone or ""):lower():trim()
+
+    for _, store in ipairs(raw) do
+        local ok = true
+        if filterState.openOnly and store.status ~= "Open" then ok = false end
+        if ok and not StoreMatchesCategory(store, filterState.category) then ok = false end
+        if ok and zFilter ~= "" and not (store.zone or ""):lower():find(zFilter, 1, true) then ok = false end
+        if ok and q ~= "" then
+            local hit = (store.shopName or ""):lower():find(q, 1, true)
+                or (store.owner or ""):lower():find(q, 1, true)
+                or (store.tagline or ""):lower():find(q, 1, true)
+            if not hit then
+                for _, srv in ipairs(store.services or {}) do
+                    if (srv.name or ""):lower():find(q, 1, true) then
+                        hit = true
+                        break
+                    end
+                end
+            end
+            if not hit then ok = false end
+        end
+        if ok then table.insert(out, store) end
+    end
+
+    local sortBy = (ns.db and ns.db.sortBy) or "online"
+    local myZone = ((ns.charDb and ns.charDb.zone ~= "" and ns.charDb.zone) or GetRealZoneText() or ""):lower()
+
+    table.sort(out, function(a, b)
+        if sortBy == "zone" then
+            local am = (a.zone or ""):lower() == myZone and 0 or 1
+            local bm = (b.zone or ""):lower() == myZone and 0 or 1
+            if am ~= bm then return am < bm end
+        elseif sortBy == "price" then
+            local amin, bmin = 9999, 9999
+            for _, s in ipairs(a.services or {}) do amin = math.min(amin, ParseGoldValue(s.price)) end
+            for _, s in ipairs(b.services or {}) do bmin = math.min(bmin, ParseGoldValue(s.price)) end
+            if amin ~= bmin then return amin < bmin end
+        end
+        local ar, br = GetStatusRank(a.status), GetStatusRank(b.status)
+        if ar ~= br then return ar < br end
+        return (a.owner or "") < (b.owner or "")
+    end)
+
+    return out
+end
+
+function ns.CycleMyStatus()
+    if not ns.charDb then return end
+    local order = { "Open", "Busy", "Offline" }
+    local cur = ns.charDb.status or "Offline"
+    local idx = 1
+    for i, v in ipairs(order) do
+        if v == cur then idx = i break end
+    end
+    ns.charDb.status = order[(idx % #order) + 1]
+    if ns.Sync then
+        ns.Sync:BroadcastMySummary(true)
+    end
+    if frame and frame:IsShown() then
+        MainFrame:Refresh()
+    end
+end
+
+local function AcquireCard(i)
+    if cardPool[i] then return cardPool[i] end
+    local card = CreateFrame("Frame", nil, frame.scrollChild, "BackdropTemplate")
+    card:SetSize(302, 166)
+    card:SetBackdrop(ns.Theme.CARD_BACKDROP)
+    card:SetBackdropColor(0.08, 0.06, 0.05, 0.96)
+
+    local banner = CreateFrame("Frame", nil, card)
+    banner:SetPoint("TOPLEFT", 4, -4)
+    banner:SetPoint("TOPRIGHT", -4, -4)
+    banner:SetHeight(64)
+    card.bannerBg = banner:CreateTexture(nil, "BACKGROUND")
+    card.bannerBg:SetAllPoints()
+    card.bannerBg:SetTexture("Interface\\Buttons\\WHITE8X8")
+
+    card.icon = banner:CreateTexture(nil, "ARTWORK")
+    card.icon:SetSize(34, 34)
+    card.icon:SetPoint("TOPLEFT", 8, -8)
+
+    card.favBtn = CreateFrame("Button", nil, banner, "UIPanelButtonTemplate")
+    card.favBtn:SetSize(24, 20)
+    card.favBtn:SetPoint("TOPRIGHT", -6, -6)
+
+    card.title = banner:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    card.title:SetPoint("TOPLEFT", card.icon, "TOPRIGHT", 8, -1)
+    card.title:SetPoint("RIGHT", card.favBtn, "LEFT", -4, 0)
+    card.title:SetJustifyH("LEFT")
+    card.title:SetWordWrap(false)
+
+    card.ownerLine = banner:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    card.ownerLine:SetPoint("TOPLEFT", card.title, "BOTTOMLEFT", 0, -3)
+    card.ownerLine:SetPoint("RIGHT", banner, "RIGHT", -8, 0)
+    card.ownerLine:SetJustifyH("LEFT")
+    card.ownerLine:SetWordWrap(false)
+
+    card.zoneLine = banner:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    card.zoneLine:SetPoint("BOTTOMLEFT", 8, 5)
+    card.zoneLine:SetPoint("RIGHT", banner, "RIGHT", -8, 0)
+    card.zoneLine:SetJustifyH("LEFT")
+    card.zoneLine:SetWordWrap(false)
+
+    card.tagline = card:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    card.tagline:SetPoint("TOPLEFT", banner, "BOTTOMLEFT", 8, -8)
+    card.tagline:SetPoint("RIGHT", card, "RIGHT", -10, 0)
+    card.tagline:SetJustifyH("LEFT")
+    card.tagline:SetWordWrap(false)
+
+    card.srvLine = card:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    card.srvLine:SetPoint("TOPLEFT", card.tagline, "BOTTOMLEFT", 0, -6)
+    card.srvLine:SetPoint("RIGHT", card, "RIGHT", -10, 0)
+    card.srvLine:SetJustifyH("LEFT")
+    card.srvLine:SetWordWrap(false)
+
+    card.openBtn = CreateFrame("Button", nil, card, "UIPanelButtonTemplate")
+    card.openBtn:SetSize(116, 22)
+    card.openBtn:SetPoint("BOTTOMLEFT", 8, 8)
+    card.openBtn:SetText("Open Store")
+
+    card.whisperBtn = CreateFrame("Button", nil, card, "UIPanelButtonTemplate")
+    card.whisperBtn:SetSize(80, 22)
+    card.whisperBtn:SetPoint("LEFT", card.openBtn, "RIGHT", 6, 0)
+    card.whisperBtn:SetText("Whisper")
+
+    card.inviteBtn = CreateFrame("Button", nil, card, "UIPanelButtonTemplate")
+    card.inviteBtn:SetSize(76, 22)
+    card.inviteBtn:SetPoint("LEFT", card.whisperBtn, "RIGHT", 6, 0)
+    card.inviteBtn:SetText("Invite")
+
+    cardPool[i] = card
+    return card
+end
+
+local function AcquireListRow(i)
+    if listPool[i] then return listPool[i] end
+    local row = CreateFrame("Frame", nil, frame.scrollChild, "BackdropTemplate")
+    row:SetSize(616, 36)
+    row:SetBackdrop(ns.Theme.INSET_BACKDROP)
+    row:SetBackdropColor(0.08, 0.06, 0.05, 0.94)
+
+    row.favBtn = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
+    row.favBtn:SetSize(22, 20)
+    row.favBtn:SetPoint("LEFT", 6, 0)
+
+    row.title = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    row.title:SetPoint("LEFT", row.favBtn, "RIGHT", 8, 0)
+    row.title:SetWidth(210)
+    row.title:SetJustifyH("LEFT")
+    row.title:SetWordWrap(false)
+
+    row.meta = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.meta:SetPoint("LEFT", row.title, "RIGHT", 8, 0)
+    row.meta:SetWidth(160)
+    row.meta:SetJustifyH("LEFT")
+    row.meta:SetWordWrap(false)
+
+    row.inviteBtn = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
+    row.inviteBtn:SetSize(56, 20)
+    row.inviteBtn:SetPoint("RIGHT", -6, 0)
+    row.inviteBtn:SetText("Invite")
+
+    row.whisperBtn = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
+    row.whisperBtn:SetSize(62, 20)
+    row.whisperBtn:SetPoint("RIGHT", row.inviteBtn, "LEFT", -4, 0)
+    row.whisperBtn:SetText("Whisper")
+
+    row.openBtn = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
+    row.openBtn:SetSize(56, 20)
+    row.openBtn:SetPoint("RIGHT", row.whisperBtn, "LEFT", -4, 0)
+    row.openBtn:SetText("Open")
+
+    listPool[i] = row
+    return row
+end
+
+local function BuildFrame()
+    frame = CreateFrame("Frame", "ForeverBazaarMainFrame", UIParent, "BackdropTemplate")
+    frame:SetSize(890, 560)
+    frame:SetPoint("CENTER")
+    frame:SetFrameStrata("HIGH")
+    frame:SetBackdrop(ns.Theme.DARK_WOOD_BACKDROP)
+    frame:SetBackdropColor(0.08, 0.06, 0.05, 0.97)
+    frame:EnableMouse(true)
+    frame:SetMovable(true)
+    frame:RegisterForDrag("LeftButton")
+    frame:SetScript("OnDragStart", frame.StartMoving)
+    frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
+    frame:Hide()
+
+    table.insert(UISpecialFrames, "ForeverBazaarMainFrame")
+
+    -- Header
+    local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    title:SetPoint("TOPLEFT", 18, -16)
+    title:SetText("|cffffd100ForeverBazaar|r  |cffbfa77av" .. ns.VERSION .. "|r")
+
+    local closeBtn = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
+    closeBtn:SetPoint("TOPRIGHT", -6, -6)
+    closeBtn:SetScript("OnClick", function() frame:Hide() end)
+
+    local myTabBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+    myTabBtn:SetSize(148, 24)
+    myTabBtn:SetPoint("RIGHT", closeBtn, "LEFT", -6, 0)
+    myTabBtn:SetText("My Storefront & Theme")
+    myTabBtn:SetScript("OnClick", function()
+        filterState.tab = "mystore"
+        MainFrame:Refresh()
+    end)
+
+    local browseTabBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+    browseTabBtn:SetSize(124, 24)
+    browseTabBtn:SetPoint("RIGHT", myTabBtn, "LEFT", -6, 0)
+    browseTabBtn:SetText("Browse Bazaar")
+    browseTabBtn:SetScript("OnClick", function()
+        filterState.tab = "browser"
+        MainFrame:Refresh()
+    end)
+
+    local statusBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+    statusBtn:SetSize(128, 24)
+    statusBtn:SetPoint("RIGHT", browseTabBtn, "LEFT", -10, 0)
+    statusBtn:SetScript("OnClick", function()
+        ns.CycleMyStatus()
+    end)
+    frame.statusBtn = statusBtn
+
+    -- Browser Container
+    local browser = CreateFrame("Frame", nil, frame)
+    browser:SetPoint("TOPLEFT", 14, -48)
+    browser:SetPoint("BOTTOMRIGHT", -14, 14)
+    frame.browser = browser
+
+    -- Left Sidebar (Auction House Style)
+    local sidebar = CreateFrame("Frame", nil, browser, "BackdropTemplate")
+    sidebar:SetPoint("TOPLEFT", 0, 0)
+    sidebar:SetPoint("BOTTOMLEFT", 0, 0)
+    sidebar:SetWidth(210)
+    sidebar:SetBackdrop(ns.Theme.INSET_BACKDROP)
+    sidebar:SetBackdropColor(0.05, 0.04, 0.03, 0.94)
+    sidebar:SetBackdropBorderColor(0.42, 0.31, 0.14, 0.9)
+
+    local searchLbl = sidebar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    searchLbl:SetPoint("TOPLEFT", 12, -12)
+    searchLbl:SetText("|cffffd100SEARCH BAZAAR|r")
+
+    local searchBox = CreateFrame("EditBox", nil, sidebar, "InputBoxTemplate")
+    searchBox:SetSize(180, 22)
+    searchBox:SetPoint("TOPLEFT", searchLbl, "BOTTOMLEFT", 4, -4)
+    searchBox:SetAutoFocus(false)
+    searchBox:SetScript("OnTextChanged", function(self)
+        filterState.search = self:GetText()
+        MainFrame:RefreshResults()
+    end)
+    frame.searchBox = searchBox
+
+    local catLbl = sidebar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    catLbl:SetPoint("TOPLEFT", searchBox, "BOTTOMLEFT", -4, -14)
+    catLbl:SetText("|cffffd100V1 CATEGORIES|r")
+
+    local cats = { "All", "Portals", "Summons", "Lockpicking", "Enchants", "Favorites" }
+    for i, cat in ipairs(cats) do
+        local btn = CreateFrame("Button", nil, sidebar, "UIPanelButtonTemplate")
+        btn:SetSize(186, 22)
+        btn:SetPoint("TOPLEFT", catLbl, "BOTTOMLEFT", 0, -(6 + (i - 1) * 25))
+        btn:SetText(cat == "Favorites" and "★ Favorites" or cat)
+        btn:SetScript("OnClick", function()
+            filterState.category = cat
+            MainFrame:RefreshResults()
+        end)
+        categoryButtons[cat] = btn
+    end
+
+    local profNote = sidebar:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    profNote:SetPoint("TOPLEFT", catLbl, "BOTTOMLEFT", 2, -(10 + #cats * 25))
+    profNote:SetText("Full Professions (v2 Soon)")
+
+    local zoneLbl = sidebar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    zoneLbl:SetPoint("TOPLEFT", profNote, "BOTTOMLEFT", -2, -14)
+    zoneLbl:SetText("|cffffd100ZONE FILTER|r")
+
+    local zoneBox = CreateFrame("EditBox", nil, sidebar, "InputBoxTemplate")
+    zoneBox:SetSize(180, 22)
+    zoneBox:SetPoint("TOPLEFT", zoneLbl, "BOTTOMLEFT", 4, -4)
+    zoneBox:SetAutoFocus(false)
+    zoneBox:SetScript("OnTextChanged", function(self)
+        filterState.zone = self:GetText()
+        MainFrame:RefreshResults()
+    end)
+    frame.zoneBox = zoneBox
+
+    local openChk = CreateFrame("CheckButton", nil, sidebar, "UICheckButtonTemplate")
+    openChk:SetSize(22, 22)
+    openChk:SetPoint("TOPLEFT", zoneBox, "BOTTOMLEFT", -6, -8)
+    openChk:SetScript("OnClick", function(self)
+        filterState.openOnly = self:GetChecked()
+        MainFrame:RefreshResults()
+    end)
+    frame.openChk = openChk
+
+    local openLbl = sidebar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    openLbl:SetPoint("LEFT", openChk, "RIGHT", 4, 0)
+    openLbl:SetText("Open Shops Only")
+
+    -- Pinned My Storefront Mini-Widget
+    local myBox = CreateFrame("Frame", nil, sidebar, "BackdropTemplate")
+    myBox:SetPoint("BOTTOMLEFT", 8, 8)
+    myBox:SetPoint("BOTTOMRIGHT", -8, 8)
+    myBox:SetHeight(76)
+    myBox:SetBackdrop(ns.Theme.INSET_BACKDROP)
+    myBox:SetBackdropColor(0.08, 0.06, 0.04, 0.96)
+    myBox:SetBackdropBorderColor(0.55, 0.42, 0.18, 0.9)
+
+    frame.myBoxTitle = myBox:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    frame.myBoxTitle:SetPoint("TOPLEFT", 8, -8)
+    frame.myBoxTitle:SetPoint("RIGHT", -8, 0)
+    frame.myBoxTitle:SetJustifyH("LEFT")
+    frame.myBoxTitle:SetWordWrap(false)
+
+    frame.myBoxMeta = myBox:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    frame.myBoxMeta:SetPoint("TOPLEFT", frame.myBoxTitle, "BOTTOMLEFT", 0, -4)
+
+    local editShopBtn = CreateFrame("Button", nil, myBox, "UIPanelButtonTemplate")
+    editShopBtn:SetSize(102, 20)
+    editShopBtn:SetPoint("BOTTOMLEFT", 8, 8)
+    editShopBtn:SetText("Edit & Theme")
+    editShopBtn:SetScript("OnClick", function()
+        filterState.tab = "mystore"
+        MainFrame:Refresh()
+    end)
+
+    local adBtn = CreateFrame("Button", nil, myBox, "UIPanelButtonTemplate")
+    adBtn:SetSize(68, 20)
+    adBtn:SetPoint("BOTTOMRIGHT", -8, 8)
+    adBtn:SetText("Post Ad")
+    adBtn:SetScript("OnClick", function()
+        ns.Theme.PostTradeAd()
+    end)
+
+    -- Right Toolbar (Count + Sort + View Toggle)
+    local toolbar = CreateFrame("Frame", nil, browser, "BackdropTemplate")
+    toolbar:SetPoint("TOPLEFT", sidebar, "TOPRIGHT", 10, 0)
+    toolbar:SetPoint("TOPRIGHT", 0, 0)
+    toolbar:SetHeight(34)
+    toolbar:SetBackdrop(ns.Theme.INSET_BACKDROP)
+    toolbar:SetBackdropColor(0.05, 0.04, 0.03, 0.94)
+    toolbar:SetBackdropBorderColor(0.42, 0.31, 0.14, 0.9)
+
+    frame.countText = toolbar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    frame.countText:SetPoint("LEFT", 10, 0)
+
+    local viewBtn = CreateFrame("Button", nil, toolbar, "UIPanelButtonTemplate")
+    viewBtn:SetSize(108, 22)
+    viewBtn:SetPoint("RIGHT", -8, 0)
+    viewBtn:SetScript("OnClick", function()
+        ns.db.viewMode = (ns.db.viewMode == "grid") and "list" or "grid"
+        MainFrame:RefreshResults()
+    end)
+    frame.viewBtn = viewBtn
+
+    local sortBtn = CreateFrame("Button", nil, toolbar, "UIPanelButtonTemplate")
+    sortBtn:SetSize(134, 22)
+    sortBtn:SetPoint("RIGHT", viewBtn, "LEFT", -6, 0)
+    sortBtn:SetScript("OnClick", function()
+        local cur = ns.db.sortBy or "online"
+        local idx = 1
+        for i, opt in ipairs(SORT_OPTIONS) do
+            if opt.id == cur then idx = i break end
+        end
+        ns.db.sortBy = SORT_OPTIONS[(idx % #SORT_OPTIONS) + 1].id
+        MainFrame:RefreshResults()
+    end)
+    frame.sortBtn = sortBtn
+
+    -- Results ScrollFrame
+    local resultsBox = CreateFrame("Frame", nil, browser, "BackdropTemplate")
+    resultsBox:SetPoint("TOPLEFT", toolbar, "BOTTOMLEFT", 0, -8)
+    resultsBox:SetPoint("BOTTOMRIGHT", 0, 0)
+    resultsBox:SetBackdrop(ns.Theme.INSET_BACKDROP)
+    resultsBox:SetBackdropColor(0.04, 0.03, 0.03, 0.92)
+    resultsBox:SetBackdropBorderColor(0.35, 0.25, 0.12, 0.9)
+
+    local scroll = CreateFrame("ScrollFrame", "ForeverBazaarResultsScroll", resultsBox, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 8, -8)
+    scroll:SetPoint("BOTTOMRIGHT", -28, 8)
+
+    local scrollChild = CreateFrame("Frame", nil, scroll)
+    scrollChild:SetSize(620, 400)
+    scroll:SetScrollChild(scrollChild)
+    frame.scrollChild = scrollChild
+
+    frame.emptyText = resultsBox:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    frame.emptyText:SetPoint("CENTER", 0, 14)
+    frame.emptyText:SetText("No storefronts match your current filters.")
+
+    frame.resetBtn = CreateFrame("Button", nil, resultsBox, "UIPanelButtonTemplate")
+    frame.resetBtn:SetSize(116, 24)
+    frame.resetBtn:SetPoint("TOP", frame.emptyText, "BOTTOM", 0, -10)
+    frame.resetBtn:SetText("Reset Filters")
+    frame.resetBtn:SetScript("OnClick", function()
+        filterState.category = "All"
+        filterState.search = ""
+        filterState.zone = ""
+        filterState.openOnly = false
+        frame.searchBox:SetText("")
+        frame.zoneBox:SetText("")
+        frame.openChk:SetChecked(false)
+        MainFrame:RefreshResults()
+    end)
+
+    -- My Store Container
+    local myStoreContainer = CreateFrame("Frame", nil, frame)
+    myStoreContainer:SetPoint("TOPLEFT", 14, -48)
+    myStoreContainer:SetPoint("BOTTOMRIGHT", -14, 14)
+    ns.MyStoreTab:Build(myStoreContainer)
+    frame.myStoreContainer = myStoreContainer
+end
+
+function MainFrame:RefreshResults()
+    if not frame then return end
+    local stores = GetFilteredStores()
+    local viewMode = (ns.db and ns.db.viewMode) or "grid"
+    local sortBy = (ns.db and ns.db.sortBy) or "online"
+
+    frame.countText:SetText(string.format("Showing |cffffd100%d|r %s", #stores, #stores == 1 and "storefront" or "storefronts"))
+    frame.viewBtn:SetText(viewMode == "grid" and "View: 2-Col Cards" or "View: Compact List")
+    for _, opt in ipairs(SORT_OPTIONS) do
+        if opt.id == sortBy then
+            frame.sortBtn:SetText(opt.label)
+            break
+        end
+    end
+
+    for _, c in ipairs(cardPool) do c:Hide() end
+    for _, r in ipairs(listPool) do r:Hide() end
+
+    if #stores == 0 then
+        frame.emptyText:Show()
+        frame.resetBtn:Show()
+        frame.scrollChild:SetHeight(100)
+        return
+    end
+
+    frame.emptyText:Hide()
+    frame.resetBtn:Hide()
+
+    if viewMode == "grid" then
+        for i, store in ipairs(stores) do
+            local card = AcquireCard(i)
+            local col = (i - 1) % 2
+            local row = math.floor((i - 1) / 2)
+            card:SetPoint("TOPLEFT", col * 310, -(row * 174))
+
+            local preset = ns.Theme.GetPreset(store.presetId)
+            local r, g, b, a = ns.Theme.GetStatusBorderColor(store.status, store.presetId)
+            card:SetBackdropBorderColor(r, g, b, a)
+            card.bannerBg:SetGradient("HORIZONTAL",
+                CreateColor(preset.bannerTop[1], preset.bannerTop[2], preset.bannerTop[3], 0.9),
+                CreateColor(preset.bannerBot[1], preset.bannerBot[2], preset.bannerBot[3], 0.9)
+            )
+            card.icon:SetTexture(store.emblem or preset.emblem)
+            card.title:SetText(store.shopName or (store.owner .. "'s Bazaar"))
+            card.ownerLine:SetText(store.owner .. "  " .. ns.Theme.GetStatusBadgeText(store.status))
+            card.zoneLine:SetText((store.zone or "Azeroth") .. "  •  " .. ns.Theme.FormatFreshness(store.lastSeen, store.status))
+            card.tagline:SetText(store.tagline ~= "" and store.tagline or "Click Open Store to view full services.")
+
+            local firstSrv = store.services and store.services[1]
+            if firstSrv then
+                card.srvLine:SetText(firstSrv.name .. "  " .. ns.Theme.FormatPrice(firstSrv.price))
+            else
+                card.srvLine:SetText("|cff94a3b8Click Open Store to fetch live menu|r")
+            end
+
+            local isFav = ns.StoreManager:IsFavorite(store.owner)
+            card.favBtn:SetText(isFav and "|cffffd100★|r" or "☆")
+            card.favBtn:SetScript("OnClick", function()
+                ns.StoreManager:ToggleFavorite(store.owner)
+                MainFrame:RefreshResults()
+            end)
+            card.openBtn:SetScript("OnClick", function() ns.StoreModal:Open(store.owner) end)
+            card.whisperBtn:SetScript("OnClick", function() ns.Theme.OpenServiceWhisper(store.owner) end)
+            card.inviteBtn:SetScript("OnClick", function() ns.Theme.InvitePlayer(store.owner) end)
+            card:Show()
+        end
+        local rows = math.ceil(#stores / 2)
+        frame.scrollChild:SetHeight(math.max(200, rows * 174))
+    else
+        for i, store in ipairs(stores) do
+            local row = AcquireListRow(i)
+            row:SetPoint("TOPLEFT", 0, -((i - 1) * 40))
+            local r, g, b, a = ns.Theme.GetStatusBorderColor(store.status, store.presetId)
+            row:SetBackdropBorderColor(r, g, b, a)
+            local isFav = ns.StoreManager:IsFavorite(store.owner)
+            row.favBtn:SetText(isFav and "|cffffd100★|r" or "☆")
+            row.favBtn:SetScript("OnClick", function()
+                ns.StoreManager:ToggleFavorite(store.owner)
+                MainFrame:RefreshResults()
+            end)
+            row.title:SetText(store.shopName or store.owner)
+            row.meta:SetText((store.zone or "Azeroth") .. " • " .. ns.Theme.GetStatusBadgeText(store.status))
+            row.openBtn:SetScript("OnClick", function() ns.StoreModal:Open(store.owner) end)
+            row.whisperBtn:SetScript("OnClick", function() ns.Theme.OpenServiceWhisper(store.owner) end)
+            row.inviteBtn:SetScript("OnClick", function() ns.Theme.InvitePlayer(store.owner) end)
+            row:Show()
+        end
+        frame.scrollChild:SetHeight(math.max(200, #stores * 40))
+    end
+end
+
+function MainFrame:Refresh()
+    if not frame then return end
+    if ns.charDb then
+        frame.statusBtn:SetText("My Shop: " .. (ns.charDb.status or "Offline"))
+        frame.myBoxTitle:SetText(ns.charDb.shopName or "My Bazaar")
+        frame.myBoxMeta:SetText(ns.Theme.GetStatusBadgeText(ns.charDb.status) .. " • " .. #(ns.charDb.services or {}) .. " services")
+    end
+
+    if filterState.tab == "browser" then
+        frame.browser:Show()
+        frame.myStoreContainer:Hide()
+        self:RefreshResults()
+    else
+        frame.browser:Hide()
+        frame.myStoreContainer:Show()
+        ns.MyStoreTab:Refresh()
+    end
+end
+
+function MainFrame:Toggle()
+    if not frame then BuildFrame() end
+    if frame:IsShown() then
+        frame:Hide()
+    else
+        frame:Show()
+        self:Refresh()
+    end
+end

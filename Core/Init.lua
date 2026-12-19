@@ -75,6 +75,27 @@ eventFrame:SetScript("OnEvent", function(self, event, loadedName)
             elseif cmd == "count" then
                 local stores = ns.StoreManager:GetAllStores()
                 ns.Print("Known storefronts in directory: " .. tostring(#stores))
+            elseif cmd == "demo" then
+                local samples = {
+                    { owner = "Kaelindra", shopName = "Archmage Kael's Express Portals", zone = "Stormwind City", status = "Open", presetId = "dalaran", pattern = "runes", categories = { "Portals" }, tagline = "Instant ley-line transit across Azeroth & Zephras Isle.", hasFullDetails = true, services = {
+                        { name = "Portal: Stormwind / Ironforge", price = "2g", category = "Portals", mats = "No Mats Needed", desc = "Immediate invite near Trade District.", active = true },
+                        { name = "Portal: Zephras Isle", price = "5g", category = "Portals", mats = "No Mats Needed", desc = "Direct arcane tear to Zephras.", active = true },
+                    }},
+                    { owner = "Vexthar", shopName = "Nether-Anchor Summoning Co.", zone = "Zephras Isle", status = "Open", presetId = "nether", pattern = "starlight", categories = { "Summons" }, tagline = "Two clickers ready! Skip the boat queues.", hasFullDetails = true, services = {
+                        { name = "Zephras Safe-Rock Summon", price = "8g", category = "Summons", mats = "No Mats Needed", desc = "Guarded ridge overlooking docks.", active = true },
+                    }},
+                    { owner = "Vaelen", shopName = "Silent Tumbler Lockworks", zone = "Stormwind City", status = "Busy", presetId = "ravenholdt", pattern = "damask", categories = { "Lockpicking" }, tagline = "300/300 Lockpicking. Standing by SW Bank.", hasFullDetails = true, services = {
+                        { name = "Eternium & Thorium Lockboxes", price = "Tip", category = "Lockpicking", mats = "No Mats Needed", desc = "Trade window ready!", active = true },
+                    }},
+                    { owner = "Thrainor", shopName = "Ironbeard's Anvil & Enchants", zone = "Ironforge", status = "Offline", presetId = "blackrock", pattern = "scales", categories = { "Enchants" }, tagline = "All rare Vanilla & Classic+ formulas.", hasFullDetails = true, services = {
+                        { name = "Enchant Weapon - Crusader", price = "15g", category = "Enchants", mats = "Your Mats", desc = "Instant trade in Ironforge.", active = true },
+                    }},
+                }
+                for _, s in ipairs(samples) do
+                    ns.StoreManager:UpsertFullStore(s)
+                end
+                ns.Print("Loaded 4 demo storefronts. Type /fb to view!")
+                if ns.MainFrame and ns.MainFrame.Refresh then ns.MainFrame:Refresh() end
             else
                 ns.ToggleMainFrame()
             end

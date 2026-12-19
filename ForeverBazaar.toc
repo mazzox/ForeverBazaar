@@ -14,3 +14,10 @@ Core\StoreManager.lua
 # Comms
 Comms\Protocol.lua
 Comms\Sync.lua
+
+# UI
+UI\ThemeHelper.lua
+UI\StoreModal.lua
+UI\MyStoreTab.lua
+UI\MainFrame.lua
+UI\Minimap.lua

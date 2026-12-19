@@ -17,12 +17,39 @@ local function IsPlayerIgnored(playerName)
     return false
 end
 
-function StoreManager:UpsertStore(storeData)
-    if not storeData or not storeData.owner then return end
-    if IsPlayerIgnored(storeData.owner) then return end
+function StoreManager:UpsertSummary(summary)
+    if not summary or not summary.owner then return end
+    if IsPlayerIgnored(summary.owner) then return end
 
-    storeData.lastSeen = time()
-    self.stores[storeData.owner] = storeData
+    local existing = self.stores[summary.owner]
+    if existing then
+        existing.shopName = summary.shopName
+        existing.zone = summary.zone
+        existing.status = summary.status
+        existing.presetId = summary.presetId
+        existing.pattern = summary.pattern
+        existing.categories = summary.categories
+        existing.tagline = summary.tagline
+        existing.lastSeen = time()
+    else
+        summary.services = summary.services or {}
+        summary.hasFullDetails = false
+        summary.lastSeen = time()
+        self.stores[summary.owner] = summary
+    end
+end
+
+function StoreManager:UpsertFullStore(fullStore)
+    if not fullStore or not fullStore.owner then return end
+    if IsPlayerIgnored(fullStore.owner) then return end
+
+    local existing = self.stores[fullStore.owner]
+    if existing and existing.categories then
+        fullStore.categories = existing.categories
+    end
+    fullStore.hasFullDetails = true
+    fullStore.lastSeen = time()
+    self.stores[fullStore.owner] = fullStore
 end
 
 function StoreManager:PruneExpired()

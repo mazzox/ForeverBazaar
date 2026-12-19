@@ -64,8 +64,20 @@ eventFrame:SetScript("OnEvent", function(self, event, loadedName)
         SLASH_FOREVERBAZAAR1 = "/fb"
         SLASH_FOREVERBAZAAR2 = "/bazaar"
         SLASH_FOREVERBAZAAR3 = "/foreverbazaar"
-        SlashCmdList["FOREVERBAZAAR"] = function()
-            ns.ToggleMainFrame()
+        SlashCmdList["FOREVERBAZAAR"] = function(msg)
+            local cmd = (msg or ""):lower():match("^%s*(%S*)")
+            if cmd == "sync" then
+                if ns.Sync then
+                    ns.Sync:RequestMeshSync()
+                    ns.Sync:BroadcastMySummary(true)
+                    ns.Print("Mesh sync & broadcast queued.")
+                end
+            elseif cmd == "count" then
+                local stores = ns.StoreManager:GetAllStores()
+                ns.Print("Known storefronts in directory: " .. tostring(#stores))
+            else
+                ns.ToggleMainFrame()
+            end
         end
 
         self:UnregisterEvent("ADDON_LOADED")

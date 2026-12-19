@@ -10,3 +10,7 @@
 Core\Data.lua
 Core\Init.lua
 Core\StoreManager.lua
+
+# Comms
+Comms\Protocol.lua
+Comms\Sync.lua

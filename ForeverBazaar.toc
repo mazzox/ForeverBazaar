@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: ForeverBazaar
+## Notes: Player service marketplace & customizable storefronts for WoW: Forever (Portals, Summons, Lockpicking, Enchants).
+## Author: ForeverBazaar Contributors
+## Version: 0.1.0-dev
+## SavedVariables: ForeverBazaarDB
+## SavedVariablesPerCharacter: ForeverBazaarCharDB
+
+# Core
+Core\Data.lua
+Core\Init.lua
+Core\StoreManager.lua

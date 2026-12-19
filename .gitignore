@@ -1,0 +1,12 @@
+# OS / Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# WoW / Packager build outputs
+.release/
+Libs/
+*.zip
+*.bak

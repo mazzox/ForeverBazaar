@@ -10,7 +10,13 @@ local DEFAULT_GLOBAL_DB = {
     startupStatus = "offline", -- "offline" | "remember"
     enableYellSync = true,
     defaultOpenOnly = false,
+    adChannel = "AUTO_TRADE",
+    adTemplate = "WTS [{shop}] in {zone}: {services} - Full menu on ForeverBazaar (/fb)!",
+    whisperTemplate = "Hey! Looking to buy [{service}] ({price}) via ForeverBazaar.",
 }
+
+ns.DEFAULT_AD_TEMPLATE = DEFAULT_GLOBAL_DB.adTemplate
+ns.DEFAULT_WHISPER_TEMPLATE = DEFAULT_GLOBAL_DB.whisperTemplate
 
 local DEFAULT_CHAR_DB = {
     shopName = "",

@@ -92,13 +92,25 @@ function Theme.FormatFreshness(lastSeen, status)
     return "|cffd4bc8b" .. mins .. "m ago|r"
 end
 
+local function FormatTemplate(tpl, vars)
+    local out = tpl or ""
+    for k, v in pairs(vars) do
+        local safeVal = tostring(v or ""):gsub("%%", "%%%%")
+        out = out:gsub("{" .. k .. "}", safeVal)
+    end
+    return out
+end
+
 function Theme.OpenServiceWhisper(owner, serviceName, price)
     if not owner then return end
     local msg
     if serviceName then
-        msg = string.format("Hey! Looking to buy [%s] (%s) via ForeverBazaar.", serviceName, price or "Tip")
+        local tpl = (ns.db and ns.db.whisperTemplate and ns.db.whisperTemplate ~= "" and ns.db.whisperTemplate)
+            or ns.DEFAULT_WHISPER_TEMPLATE
+            or "Hey! Looking to buy [{service}] ({price}) via ForeverBazaar."
+        msg = FormatTemplate(tpl, { service = serviceName, price = price or "Tip" })
     else
-        msg = "Hey! Saw your storefront on ForeverBazaar — are you available?"
+        msg = "Hey! Saw your storefront on ForeverBazaar - are you available?"
     end
     if ChatFrame_SendTell then
         ChatFrame_SendTell(owner)
@@ -120,6 +132,43 @@ function Theme.InvitePlayer(owner)
     end
 end
 
+function Theme.GetAvailableAdChannels()
+    local opts = {
+        { value = "AUTO_TRADE", label = "Auto (Trade / Services)" },
+        { value = "YELL",       label = "Yell (Nearby)" },
+        { value = "GUILD",      label = "Guild" },
+    }
+    if GetChannelList then
+        local list = { GetChannelList() }
+        -- Modern clients return triples (id, name, disabled); older return pairs (id, name)
+        local step = (type(list[3]) == "boolean") and 3 or 2
+        for i = 1, #list, step do
+            local id, name = list[i], list[i + 1]
+            if type(id) == "number" and type(name) == "string" and name ~= "" then
+                table.insert(opts, { value = "CH:" .. id, label = id .. ". " .. name })
+            end
+        end
+    end
+    return opts
+end
+
+local function FindAutoTradeChannel()
+    if GetChannelList then
+        local list = { GetChannelList() }
+        local step = (type(list[3]) == "boolean") and 3 or 2
+        for i = 1, #list, step do
+            local id, name = list[i], list[i + 1]
+            if type(id) == "number" and type(name) == "string" then
+                local low = name:lower()
+                if low:find("trade") or low:find("service") then
+                    return id, name
+                end
+            end
+        end
+    end
+    return nil
+end
+
 function Theme.PostTradeAd()
     local db = ns.charDb
     if not db then return end
@@ -132,18 +181,46 @@ function Theme.PostTradeAd()
         end
     end
     local summary = #active > 0 and table.concat(active, ", ") or "Services available"
-    local msg = string.format("WTS [%s] in %s: %s — Full menu on ForeverBazaar (/fb)!", db.shopName or "My Bazaar", zone, summary)
+    local tpl = (ns.db and ns.db.adTemplate and ns.db.adTemplate ~= "" and ns.db.adTemplate)
+        or ns.DEFAULT_AD_TEMPLATE
+        or "WTS [{shop}] in {zone}: {services} - Full menu on ForeverBazaar (/fb)!"
 
-    local tradeChannel = GetChannelName and GetChannelName("Trade - City")
-    if not tradeChannel or tradeChannel == 0 then
-        tradeChannel = GetChannelName and GetChannelName("Trade")
+    local msg = FormatTemplate(tpl, {
+        shop = db.shopName or "My Bazaar",
+        zone = zone,
+        services = summary,
+    })
+    if #msg > 250 then
+        msg = msg:sub(1, 247) .. "..."
     end
-    if tradeChannel and tradeChannel > 0 then
-        SendChatMessage(msg, "CHANNEL", nil, tradeChannel)
-        ns.Print("Posted manual ad to Trade channel.")
+
+    local target = (ns.db and ns.db.adChannel) or "AUTO_TRADE"
+    if target == "YELL" then
+        SendChatMessage(msg, "YELL")
+        ns.Print("Posted ad to Yell.")
+    elseif target == "GUILD" then
+        if IsInGuild() then
+            SendChatMessage(msg, "GUILD")
+            ns.Print("Posted ad to Guild chat.")
+        else
+            ns.Print("You are not in a guild.")
+        end
+    elseif target:sub(1, 3) == "CH:" then
+        local chId = tonumber(target:sub(4))
+        if chId and chId > 0 then
+            SendChatMessage(msg, "CHANNEL", nil, chId)
+            ns.Print("Posted ad to channel " .. chId .. ".")
+        else
+            ns.Print("Selected channel is unavailable.")
+        end
     else
-        -- Fallback to YELL/PRINT if not currently in a Trade channel
-        ns.Print("Not in a Trade channel. Preview: " .. msg)
+        local chId, chName = FindAutoTradeChannel()
+        if chId then
+            SendChatMessage(msg, "CHANNEL", nil, chId)
+            ns.Print("Posted ad to [" .. chId .. ". " .. chName .. "].")
+        else
+            ns.Print("No Trade channel found here (switch Ad Channel to Yell/General). Preview: " .. msg)
+        end
     end
 end
 

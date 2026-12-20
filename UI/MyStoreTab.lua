@@ -254,11 +254,23 @@ function MyStoreTab:Build(parent)
         container.emblemButtons[emb.texture] = btn
     end
 
+    -- Ad Channel Dropdown (right above Post Ad & Broadcast)
+    local chLbl = right:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    chLbl:SetPoint("BOTTOMLEFT", right, "BOTTOMLEFT", 12, 50)
+    chLbl:SetText("|cffffd100Ad Channel|r")
+
+    local chOptions = ns.Theme.GetAvailableAdChannels()
+    local chDropdown = ns.Theme.CreateDropdown(right, 232, chOptions, (ns.db and ns.db.adChannel) or "AUTO_TRADE", function(val)
+        if ns.db then ns.db.adChannel = val end
+    end)
+    chDropdown:SetPoint("LEFT", chLbl, "RIGHT", 10, 0)
+    container.chDropdown = chDropdown
+
     -- Manual Trade Ad & Broadcast Buttons
     local adBtn = CreateFrame("Button", nil, right, "UIPanelButtonTemplate")
     adBtn:SetSize(170, 26)
     adBtn:SetPoint("BOTTOMLEFT", right, "BOTTOMLEFT", 12, 12)
-    adBtn:SetText("Post Ad to Trade Chat")
+    adBtn:SetText("Post Ad to Channel")
     adBtn:SetScript("OnClick", function()
         ns.Theme.PostTradeAd()
     end)
@@ -318,6 +330,10 @@ function MyStoreTab:Refresh()
                 btn:SetBackdropBorderColor(0.35, 0.25, 0.12, 0.8)
             end
         end
+    end
+
+    if container.chDropdown and ns.db then
+        container.chDropdown:SetValue(ns.db.adChannel or "AUTO_TRADE")
     end
 
     for _, row in ipairs(serviceRows) do

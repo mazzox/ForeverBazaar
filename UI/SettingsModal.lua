@@ -22,7 +22,7 @@ local function EnsureModal()
     if modal then return modal end
 
     modal = CreateFrame("Frame", "ForeverBazaarSettingsModal", UIParent, "BackdropTemplate")
-    modal:SetSize(460, 445)
+    modal:SetSize(510, 560)
     modal:SetPoint("CENTER")
     modal:SetFrameStrata("DIALOG")
     modal:SetBackdrop(ns.Theme.DARK_WOOD_BACKDROP)
@@ -109,9 +109,61 @@ local function EnsureModal()
         end
     end)
 
-    -- Section 2: Quick Guide & Slash Commands
+    -- Section 2: Message Templates
+    local tplBox = CreateFrame("Frame", nil, modal, "BackdropTemplate")
+    tplBox:SetPoint("TOPLEFT", prefBox, "BOTTOMLEFT", 0, -10)
+    tplBox:SetPoint("TOPRIGHT", prefBox, "BOTTOMRIGHT", 0, -10)
+    tplBox:SetHeight(144)
+    tplBox:SetBackdrop(ns.Theme.INSET_BACKDROP)
+    tplBox:SetBackdropColor(0.05, 0.04, 0.03, 0.94)
+    tplBox:SetBackdropBorderColor(0.42, 0.31, 0.14, 0.9)
+
+    local tplHeader = tplBox:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    tplHeader:SetPoint("TOPLEFT", 12, -10)
+    tplHeader:SetText("|cffffd100Message Templates|r")
+
+    local resetTplBtn = CreateFrame("Button", nil, tplBox, "UIPanelButtonTemplate")
+    resetTplBtn:SetSize(112, 20)
+    resetTplBtn:SetPoint("TOPRIGHT", -10, -8)
+    resetTplBtn:SetText("Reset Defaults")
+    resetTplBtn:SetScript("OnClick", function()
+        if ns.db then
+            ns.db.adTemplate = ns.DEFAULT_AD_TEMPLATE
+            ns.db.whisperTemplate = ns.DEFAULT_WHISPER_TEMPLATE
+            SettingsModal:Refresh()
+            ns.Print("Message templates reset to defaults.")
+        end
+    end)
+
+    local adTplLbl = tplBox:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    adTplLbl:SetPoint("TOPLEFT", tplHeader, "BOTTOMLEFT", 0, -8)
+    adTplLbl:SetText("Ad Template  |cff94a3b8({shop}, {zone}, {services})|r")
+
+    local adTplBox = CreateFrame("EditBox", nil, tplBox, "InputBoxTemplate")
+    adTplBox:SetSize(452, 22)
+    adTplBox:SetPoint("TOPLEFT", adTplLbl, "BOTTOMLEFT", 4, -4)
+    adTplBox:SetAutoFocus(false)
+    adTplBox:SetScript("OnTextChanged", function(self)
+        if ns.db then ns.db.adTemplate = self:GetText() end
+    end)
+    modal.adTplBox = adTplBox
+
+    local whTplLbl = tplBox:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    whTplLbl:SetPoint("TOPLEFT", adTplBox, "BOTTOMLEFT", -4, -10)
+    whTplLbl:SetText("Service Whisper  |cff94a3b8({service}, {price})|r")
+
+    local whTplBox = CreateFrame("EditBox", nil, tplBox, "InputBoxTemplate")
+    whTplBox:SetSize(452, 22)
+    whTplBox:SetPoint("TOPLEFT", whTplLbl, "BOTTOMLEFT", 4, -4)
+    whTplBox:SetAutoFocus(false)
+    whTplBox:SetScript("OnTextChanged", function(self)
+        if ns.db then ns.db.whisperTemplate = self:GetText() end
+    end)
+    modal.whTplBox = whTplBox
+
+    -- Section 3: Quick Guide & Slash Commands
     local guideBox = CreateFrame("Frame", nil, modal, "BackdropTemplate")
-    guideBox:SetPoint("TOPLEFT", prefBox, "BOTTOMLEFT", 0, -10)
+    guideBox:SetPoint("TOPLEFT", tplBox, "BOTTOMLEFT", 0, -10)
     guideBox:SetPoint("BOTTOMRIGHT", modal, "BOTTOMRIGHT", -14, 14)
     guideBox:SetBackdrop(ns.Theme.INSET_BACKDROP)
     guideBox:SetBackdropColor(0.05, 0.04, 0.03, 0.94)
@@ -145,6 +197,12 @@ function SettingsModal:Refresh()
     modal.yellChk:SetChecked(ns.db.enableYellSync ~= false)
     modal.openOnlyChk:SetChecked(ns.db.defaultOpenOnly == true)
     modal.startupDropdown:SetValue(ns.db.startupStatus or "offline")
+    if modal.adTplBox then
+        modal.adTplBox:SetText(ns.db.adTemplate or ns.DEFAULT_AD_TEMPLATE or "")
+    end
+    if modal.whTplBox then
+        modal.whTplBox:SetText(ns.db.whisperTemplate or ns.DEFAULT_WHISPER_TEMPLATE or "")
+    end
 end
 
 function SettingsModal:Toggle()

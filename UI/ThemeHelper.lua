@@ -48,28 +48,6 @@ function Theme.GetStatusBorderColor(status)
     return 0.35, 0.40, 0.48, 0.70
 end
 
-local PATTERN_TEXTURES = {
-    runes     = { tex = "Interface\\FrameGeneral\\UI-Background-Marble", blend = "BLEND", alpha = 0.14 },
-    damask    = { tex = "Interface\\ACHIEVEMENTFRAME\\UI-Achievement-Parchment-Horizontal", blend = "BLEND", alpha = 0.12 },
-    scales    = { tex = "Interface\\FrameGeneral\\UI-Background-Rock",   blend = "BLEND", alpha = 0.16 },
-    starlight = { tex = "Interface\\Cooldown\\star4",                    blend = "ADD",   alpha = 0.16 },
-    wood      = { tex = "Interface\\QUESTFRAME\\UI-QuestLogTitleHighlight", blend = "BLEND", alpha = 0.10 },
-}
-
-function Theme.ApplyBannerPattern(tex, patternId)
-    if not tex then return end
-    local cfg = PATTERN_TEXTURES[patternId]
-    if not cfg then
-        tex:Hide()
-        return
-    end
-    tex:SetTexture(cfg.tex)
-    tex:SetDesaturated(true)
-    tex:SetBlendMode(cfg.blend)
-    tex:SetAlpha(cfg.alpha)
-    tex:Show()
-end
-
 Theme.STAR_ICON = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1"
 Theme.STAR_INLINE = "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_1:12:12|t"
 

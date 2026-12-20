@@ -41,11 +41,6 @@ local function EnsureModal()
     bannerBg:SetTexture("Interface\\Buttons\\WHITE8X8")
     modal.bannerBg = bannerBg
 
-    local bannerPattern = banner:CreateTexture(nil, "BORDER")
-    bannerPattern:SetPoint("TOPLEFT", 3, -3)
-    bannerPattern:SetPoint("BOTTOMRIGHT", -3, 3)
-    modal.bannerPattern = bannerPattern
-
     local emblem = banner:CreateTexture(nil, "ARTWORK")
     emblem:SetSize(46, 46)
     emblem:SetPoint("TOPLEFT", 12, -14)
@@ -204,7 +199,6 @@ function StoreModal:Refresh()
         CreateColor(preset.bannerTop[1], preset.bannerTop[2], preset.bannerTop[3], 0.92),
         CreateColor(preset.bannerBot[1], preset.bannerBot[2], preset.bannerBot[3], 0.92)
     )
-    ns.Theme.ApplyBannerPattern(modal.bannerPattern, store.pattern)
     modal.emblem:SetTexture(store.emblem or preset.emblem)
     modal.shopTitle:SetText(store.shopName or (store.owner .. "'s Bazaar"))
     modal.tagline:SetText(store.tagline or "")

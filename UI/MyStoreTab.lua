@@ -176,11 +176,6 @@ function MyStoreTab:Build(parent)
     prevBg:SetTexture("Interface\\Buttons\\WHITE8X8")
     container.prevBg = prevBg
 
-    local prevPattern = previewCard:CreateTexture(nil, "BORDER")
-    prevPattern:SetPoint("TOPLEFT", 4, -4)
-    prevPattern:SetPoint("BOTTOMRIGHT", -4, 4)
-    container.prevPattern = prevPattern
-
     local prevIcon = previewCard:CreateTexture(nil, "ARTWORK")
     prevIcon:SetSize(38, 38)
     prevIcon:SetPoint("TOPLEFT", 12, -12)
@@ -259,25 +254,6 @@ function MyStoreTab:Build(parent)
         container.emblemButtons[emb.texture] = btn
     end
 
-    -- Banner Pattern Selector (Dropdown)
-    local patHeader = right:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    patHeader:SetPoint("TOPLEFT", emblemHeader, "BOTTOMLEFT", 0, -52)
-    patHeader:SetText("|cffffd100Banner Pattern|r")
-
-    local patOptions = {}
-    for _, p in ipairs(ns.BANNER_PATTERNS) do
-        table.insert(patOptions, { value = p.id, label = p.label })
-    end
-    local patDropdown = ns.Theme.CreateDropdown(right, 180, patOptions, "runes", function(val)
-        if ns.charDb then
-            ns.charDb.pattern = val
-            MyStoreTab:Refresh()
-            if ns.Sync then ns.Sync:BroadcastMySummary(false) end
-        end
-    end)
-    patDropdown:SetPoint("LEFT", patHeader, "RIGHT", 12, 0)
-    container.patDropdown = patDropdown
-
     -- Manual Trade Ad & Broadcast Buttons
     local adBtn = CreateFrame("Button", nil, right, "UIPanelButtonTemplate")
     adBtn:SetSize(170, 26)
@@ -312,7 +288,6 @@ function MyStoreTab:RefreshPreview()
         CreateColor(preset.bannerTop[1], preset.bannerTop[2], preset.bannerTop[3], 0.9),
         CreateColor(preset.bannerBot[1], preset.bannerBot[2], preset.bannerBot[3], 0.9)
     )
-    ns.Theme.ApplyBannerPattern(container.prevPattern, db.pattern)
     container.prevIcon:SetTexture(db.emblem or preset.emblem)
     container.prevTitle:SetText(db.shopName or "My Bazaar")
     local zone = (db.zone and db.zone ~= "" and db.zone) or GetRealZoneText() or "Azeroth"
@@ -343,10 +318,6 @@ function MyStoreTab:Refresh()
                 btn:SetBackdropBorderColor(0.35, 0.25, 0.12, 0.8)
             end
         end
-    end
-
-    if container.patDropdown then
-        container.patDropdown:SetValue(db.pattern or "none")
     end
 
     for _, row in ipairs(serviceRows) do

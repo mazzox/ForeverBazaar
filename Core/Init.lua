@@ -75,6 +75,10 @@ eventFrame:SetScript("OnEvent", function(self, event, loadedName)
             elseif cmd == "count" then
                 local stores = ns.StoreManager:GetAllStores()
                 ns.Print("Known storefronts in directory: " .. tostring(#stores))
+            elseif cmd == "clear" then
+                wipe(ns.StoreManager.stores)
+                ns.Print("Cleared local storefront directory cache.")
+                if ns.MainFrame and ns.MainFrame.Refresh then ns.MainFrame:Refresh() end
             elseif cmd == "demo" then
                 local samples = {
                     { owner = "Kaelindra", shopName = "Archmage Kael's Express Portals", zone = "Stormwind City", status = "Open", presetId = "dalaran", pattern = "runes", categories = { "Portals" }, tagline = "Instant ley-line transit across Azeroth & Zephras Isle.", hasFullDetails = true, services = {

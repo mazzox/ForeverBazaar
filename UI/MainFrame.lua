@@ -256,35 +256,77 @@ local function BuildFrame()
     table.insert(UISpecialFrames, "ForeverBazaarMainFrame")
 
     -- Header
+    local headerIcon = frame:CreateTexture(nil, "ARTWORK")
+    headerIcon:SetSize(22, 22)
+    headerIcon:SetPoint("TOPLEFT", 16, -13)
+    headerIcon:SetTexture("Interface\\Icons\\INV_Misc_Coin_02")
+
     local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    title:SetPoint("TOPLEFT", 18, -16)
+    title:SetPoint("LEFT", headerIcon, "RIGHT", 8, 0)
     title:SetText("|cffffd100ForeverBazaar|r  |cffbfa77av" .. ns.VERSION .. "|r")
 
     local closeBtn = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
     closeBtn:SetPoint("TOPRIGHT", -6, -6)
     closeBtn:SetScript("OnClick", function() frame:Hide() end)
 
-    local myTabBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    myTabBtn:SetSize(148, 24)
-    myTabBtn:SetPoint("RIGHT", closeBtn, "LEFT", -6, 0)
-    myTabBtn:SetText("My Storefront & Theme")
-    myTabBtn:SetScript("OnClick", function()
+    local function CreateFolderTab(parent, width, labelText, onClick)
+        local tab = CreateFrame("Button", nil, parent, "BackdropTemplate")
+        tab:SetSize(width, 26)
+        tab:SetBackdrop(ns.Theme.INSET_BACKDROP)
+
+        tab.text = tab:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        tab.text:SetPoint("CENTER", 0, 0)
+        tab.text:SetText(labelText)
+
+        local hl = tab:CreateTexture(nil, "HIGHLIGHT")
+        hl:SetPoint("TOPLEFT", 3, -3)
+        hl:SetPoint("BOTTOMRIGHT", -3, 3)
+        hl:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+        hl:SetBlendMode("ADD")
+        hl:SetAlpha(0.35)
+
+        tab.activeBar = tab:CreateTexture(nil, "OVERLAY")
+        tab.activeBar:SetHeight(2)
+        tab.activeBar:SetPoint("BOTTOMLEFT", 4, 3)
+        tab.activeBar:SetPoint("BOTTOMRIGHT", -4, 3)
+        tab.activeBar:SetColorTexture(1, 0.82, 0, 0.95)
+        tab.activeBar:Hide()
+
+        function tab:SetActive(isActive)
+            if isActive then
+                self:SetBackdropColor(0.15, 0.11, 0.06, 0.98)
+                self:SetBackdropBorderColor(0.95, 0.78, 0.25, 1.0)
+                self.text:SetText("|cffffd100" .. labelText .. "|r")
+                self.activeBar:Show()
+            else
+                self:SetBackdropColor(0.06, 0.05, 0.04, 0.92)
+                self:SetBackdropBorderColor(0.35, 0.27, 0.14, 0.75)
+                self.text:SetText("|cffbfa77a" .. labelText .. "|r")
+                self.activeBar:Hide()
+            end
+        end
+
+        tab:SetScript("OnClick", onClick)
+        return tab
+    end
+
+    local myTabBtn = CreateFolderTab(frame, 156, "My Storefront & Theme", function()
         filterState.tab = "mystore"
         MainFrame:Refresh()
     end)
+    myTabBtn:SetPoint("RIGHT", closeBtn, "LEFT", -8, 0)
+    frame.myTabBtn = myTabBtn
 
-    local browseTabBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    browseTabBtn:SetSize(124, 24)
-    browseTabBtn:SetPoint("RIGHT", myTabBtn, "LEFT", -6, 0)
-    browseTabBtn:SetText("Browse Bazaar")
-    browseTabBtn:SetScript("OnClick", function()
+    local browseTabBtn = CreateFolderTab(frame, 122, "Browse Bazaar", function()
         filterState.tab = "browser"
         MainFrame:Refresh()
     end)
+    browseTabBtn:SetPoint("RIGHT", myTabBtn, "LEFT", -4, 0)
+    frame.browseTabBtn = browseTabBtn
 
     local statusBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
     statusBtn:SetSize(128, 24)
-    statusBtn:SetPoint("RIGHT", browseTabBtn, "LEFT", -10, 0)
+    statusBtn:SetPoint("RIGHT", browseTabBtn, "LEFT", -12, 0)
     statusBtn:SetScript("OnClick", function()
         ns.CycleMyStatus()
     end)
@@ -313,8 +355,13 @@ local function BuildFrame()
     searchBox:SetSize(180, 22)
     searchBox:SetPoint("TOPLEFT", searchLbl, "BOTTOMLEFT", 4, -4)
     searchBox:SetAutoFocus(false)
+    local searchHint = searchBox:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    searchHint:SetPoint("LEFT", 4, 0)
+    searchHint:SetText("Service or player...")
     searchBox:SetScript("OnTextChanged", function(self)
-        filterState.search = self:GetText()
+        local txt = self:GetText()
+        searchHint:SetShown(txt == "")
+        filterState.search = txt
         MainFrame:RefreshResults()
     end)
     frame.searchBox = searchBox
@@ -325,15 +372,48 @@ local function BuildFrame()
 
     local cats = { "All", "Portals", "Summons", "Lockpicking", "Enchants", "Favorites" }
     for i, cat in ipairs(cats) do
-        local btn = CreateFrame("Button", nil, sidebar, "UIPanelButtonTemplate")
-        btn:SetSize(186, 22)
-        btn:SetPoint("TOPLEFT", catLbl, "BOTTOMLEFT", 0, -(6 + (i - 1) * 25))
-        btn:SetText(cat == "Favorites" and (ns.Theme.STAR_INLINE .. " Favorites") or cat)
-        btn:SetScript("OnClick", function()
+        local rowBtn = CreateFrame("Button", nil, sidebar)
+        rowBtn:SetSize(186, 23)
+        rowBtn:SetPoint("TOPLEFT", catLbl, "BOTTOMLEFT", 0, -(6 + (i - 1) * 25))
+
+        local bg = rowBtn:CreateTexture(nil, "BACKGROUND")
+        bg:SetAllPoints()
+        bg:SetColorTexture(0.10, 0.08, 0.06, 0.45)
+
+        local hl = rowBtn:CreateTexture(nil, "HIGHLIGHT")
+        hl:SetAllPoints()
+        hl:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+        hl:SetBlendMode("ADD")
+        hl:SetAlpha(0.35)
+
+        rowBtn.selectedBg = rowBtn:CreateTexture(nil, "ARTWORK")
+        rowBtn.selectedBg:SetAllPoints()
+        rowBtn.selectedBg:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+        rowBtn.selectedBg:SetBlendMode("ADD")
+        rowBtn.selectedBg:SetAlpha(0.75)
+        rowBtn.selectedBg:Hide()
+
+        rowBtn.accentBar = rowBtn:CreateTexture(nil, "OVERLAY")
+        rowBtn.accentBar:SetWidth(3)
+        rowBtn.accentBar:SetPoint("TOPLEFT", 0, -1)
+        rowBtn.accentBar:SetPoint("BOTTOMLEFT", 0, 1)
+        rowBtn.accentBar:SetColorTexture(1, 0.82, 0, 0.95)
+        rowBtn.accentBar:Hide()
+
+        rowBtn.label = rowBtn:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        rowBtn.label:SetPoint("LEFT", 10, 0)
+        rowBtn.label:SetJustifyH("LEFT")
+
+        rowBtn.count = rowBtn:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+        rowBtn.count:SetPoint("RIGHT", -8, 0)
+        rowBtn.count:SetJustifyH("RIGHT")
+
+        rowBtn.rawLabel = (cat == "Favorites") and (ns.Theme.STAR_INLINE .. " Favorites") or cat
+        rowBtn:SetScript("OnClick", function()
             filterState.category = cat
             MainFrame:RefreshResults()
         end)
-        categoryButtons[cat] = btn
+        categoryButtons[cat] = rowBtn
     end
 
     local profNote = sidebar:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
@@ -348,8 +428,13 @@ local function BuildFrame()
     zoneBox:SetSize(180, 22)
     zoneBox:SetPoint("TOPLEFT", zoneLbl, "BOTTOMLEFT", 4, -4)
     zoneBox:SetAutoFocus(false)
+    local zoneHint = zoneBox:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    zoneHint:SetPoint("LEFT", 4, 0)
+    zoneHint:SetText("e.g. Stormwind...")
     zoneBox:SetScript("OnTextChanged", function(self)
-        filterState.zone = self:GetText()
+        local txt = self:GetText()
+        zoneHint:SetShown(txt == "")
+        filterState.zone = txt
         MainFrame:RefreshResults()
     end)
     frame.zoneBox = zoneBox
@@ -436,6 +521,18 @@ local function BuildFrame()
     sortDropdown:SetPoint("RIGHT", viewBtn, "LEFT", -6, 0)
     frame.sortDropdown = sortDropdown
 
+    local syncBtn = CreateFrame("Button", nil, toolbar, "UIPanelButtonTemplate")
+    syncBtn:SetSize(74, 22)
+    syncBtn:SetPoint("RIGHT", sortDropdown, "LEFT", -6, 0)
+    syncBtn:SetText("Sync Now")
+    syncBtn:SetScript("OnClick", function()
+        if ns.Sync then
+            ns.Sync:RequestMeshSync()
+            ns.Sync:BroadcastMySummary(true)
+            ns.Print("Mesh sync & broadcast queued.")
+        end
+    end)
+
     -- Results ScrollFrame
     local resultsBox = CreateFrame("Frame", nil, browser, "BackdropTemplate")
     resultsBox:SetPoint("TOPLEFT", toolbar, "BOTTOMLEFT", 0, -8)
@@ -490,6 +587,24 @@ function MainFrame:RefreshResults()
     frame.viewBtn:SetText(viewMode == "grid" and "View: 2-Col Cards" or "View: Compact List")
     if frame.sortDropdown then
         frame.sortDropdown:SetValue(sortBy)
+    end
+
+    local allStores = ns.StoreManager:GetAllStores()
+    for cat, rowBtn in pairs(categoryButtons) do
+        local isSelected = (cat == filterState.category)
+        rowBtn.selectedBg:SetShown(isSelected)
+        rowBtn.accentBar:SetShown(isSelected)
+        if isSelected then
+            rowBtn.label:SetText("|cffffd100" .. rowBtn.rawLabel .. "|r")
+        else
+            rowBtn.label:SetText("|cffd4c5a9" .. rowBtn.rawLabel .. "|r")
+        end
+
+        local cnt = 0
+        for _, st in ipairs(allStores) do
+            if StoreMatchesCategory(st, cat) then cnt = cnt + 1 end
+        end
+        rowBtn.count:SetText(cnt > 0 and ("|cffbfa77a" .. cnt .. "|r") or "|cff55504a0|r")
     end
 
     for _, c in ipairs(cardPool) do c:Hide() end
@@ -583,10 +698,14 @@ function MainFrame:Refresh()
     if filterState.tab == "browser" then
         frame.browser:Show()
         frame.myStoreContainer:Hide()
+        if frame.browseTabBtn then frame.browseTabBtn:SetActive(true) end
+        if frame.myTabBtn then frame.myTabBtn:SetActive(false) end
         self:RefreshResults()
     else
         frame.browser:Hide()
         frame.myStoreContainer:Show()
+        if frame.browseTabBtn then frame.browseTabBtn:SetActive(false) end
+        if frame.myTabBtn then frame.myTabBtn:SetActive(true) end
         ns.MyStoreTab:Refresh()
     end
 end

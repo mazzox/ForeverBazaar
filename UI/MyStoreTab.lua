@@ -176,6 +176,11 @@ function MyStoreTab:Build(parent)
     prevBg:SetTexture("Interface\\Buttons\\WHITE8X8")
     container.prevBg = prevBg
 
+    local prevPattern = previewCard:CreateTexture(nil, "BORDER")
+    prevPattern:SetPoint("TOPLEFT", 4, -4)
+    prevPattern:SetPoint("BOTTOMRIGHT", -4, 4)
+    container.prevPattern = prevPattern
+
     local prevIcon = previewCard:CreateTexture(nil, "ARTWORK")
     prevIcon:SetSize(38, 38)
     prevIcon:SetPoint("TOPLEFT", 12, -12)
@@ -215,23 +220,15 @@ function MyStoreTab:Build(parent)
         btn:SetText(preset.name)
         btn:SetScript("OnClick", function()
             ns.charDb.presetId = preset.id
-            ns.charDb.pattern = preset.pattern
-            ns.charDb.emblem = preset.emblem
             MyStoreTab:Refresh()
             if ns.Sync then ns.Sync:BroadcastMySummary(false) end
         end)
         presetButtons[preset.id] = btn
     end
 
-    local autoInfo = right:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    autoInfo:SetPoint("TOPLEFT", themeHeader, "BOTTOMLEFT", 0, -94)
-    autoInfo:SetPoint("RIGHT", right, "RIGHT", -12, 0)
-    autoInfo:SetJustifyH("LEFT")
-    autoInfo:SetText("Accent & status border (Solid=Open, Dashed=Busy, Dim=Offline) are automatic.")
-
     -- Shop Emblem Picker (8 WoW Icons)
     local emblemHeader = right:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    emblemHeader:SetPoint("TOPLEFT", autoInfo, "BOTTOMLEFT", 0, -10)
+    emblemHeader:SetPoint("TOPLEFT", themeHeader, "BOTTOMLEFT", 0, -98)
     emblemHeader:SetText("|cffffd100Shop Emblem / Icon|r")
 
     container.emblemButtons = {}
@@ -315,6 +312,7 @@ function MyStoreTab:RefreshPreview()
         CreateColor(preset.bannerTop[1], preset.bannerTop[2], preset.bannerTop[3], 0.9),
         CreateColor(preset.bannerBot[1], preset.bannerBot[2], preset.bannerBot[3], 0.9)
     )
+    ns.Theme.ApplyBannerPattern(container.prevPattern, db.pattern)
     container.prevIcon:SetTexture(db.emblem or preset.emblem)
     container.prevTitle:SetText(db.shopName or "My Bazaar")
     local zone = (db.zone and db.zone ~= "" and db.zone) or GetRealZoneText() or "Azeroth"

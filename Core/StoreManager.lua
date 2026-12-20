@@ -28,6 +28,7 @@ function StoreManager:UpsertSummary(summary)
         existing.status = summary.status
         existing.presetId = summary.presetId
         existing.pattern = summary.pattern
+        existing.emblem = summary.emblem or existing.emblem
         existing.categories = summary.categories
         existing.tagline = summary.tagline
         existing.lastSeen = time()

@@ -27,6 +27,20 @@ local function Split(str, sep)
     return out
 end
 
+local function EmblemToId(tex)
+    for _, emb in ipairs(ns.EMBLEMS or {}) do
+        if emb.texture == tex then return emb.id end
+    end
+    return ""
+end
+
+local function IdToEmblem(id)
+    for _, emb in ipairs(ns.EMBLEMS or {}) do
+        if emb.id == id then return emb.texture end
+    end
+    return nil
+end
+
 -- Encode a compact <= 255 byte summary for mesh relay
 function Protocol.EncodeSummary(store)
     if not store or not store.owner then return nil end
@@ -35,13 +49,14 @@ function Protocol.EncodeSummary(store)
         tostring(ns.PROTOCOL_VERSION),
         "S",
         Sanitize(store.owner, 32),
-        Sanitize(store.shopName, 48),
-        Sanitize(store.zone, 32),
+        Sanitize(store.shopName, 44),
+        Sanitize(store.zone, 30),
         Sanitize(store.status, 10),
-        Sanitize(store.presetId, 16),
-        Sanitize(store.pattern, 16),
-        Sanitize(cats, 40),
-        Sanitize(store.tagline, 60),
+        Sanitize(store.presetId, 14),
+        Sanitize(store.pattern, 14),
+        Sanitize(cats, 36),
+        Sanitize(store.tagline, 52),
+        Sanitize(EmblemToId(store.emblem), 12),
     }
     local msg = table.concat(parts, SEP)
     if #msg > 250 then
@@ -132,6 +147,7 @@ function Protocol.Decode(raw)
                 pattern = fields[8],
                 categories = cats,
                 tagline = fields[10] or "",
+                emblem = IdToEmblem(fields[11]),
             },
         }
     elseif msgType == "Q" then

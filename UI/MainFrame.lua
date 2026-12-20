@@ -131,6 +131,9 @@ local function AcquireCard(i)
     card.bannerBg:SetAllPoints()
     card.bannerBg:SetTexture("Interface\\Buttons\\WHITE8X8")
 
+    card.bannerPattern = banner:CreateTexture(nil, "BORDER")
+    card.bannerPattern:SetAllPoints()
+
     card.icon = banner:CreateTexture(nil, "ARTWORK")
     card.icon:SetSize(34, 34)
     card.icon:SetPoint("TOPLEFT", 8, -8)
@@ -519,6 +522,7 @@ function MainFrame:RefreshResults()
                 CreateColor(preset.bannerTop[1], preset.bannerTop[2], preset.bannerTop[3], 0.9),
                 CreateColor(preset.bannerBot[1], preset.bannerBot[2], preset.bannerBot[3], 0.9)
             )
+            ns.Theme.ApplyBannerPattern(card.bannerPattern, store.pattern)
             card.icon:SetTexture(store.emblem or preset.emblem)
             card.title:SetText(store.shopName or (store.owner .. "'s Bazaar"))
             card.ownerLine:SetText(store.owner .. "  " .. ns.Theme.GetStatusBadgeText(store.status))

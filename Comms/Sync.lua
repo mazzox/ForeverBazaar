@@ -55,6 +55,7 @@ function Sync:GetMyStoreRecord()
         status = db.status or "Offline",
         presetId = db.presetId or "dalaran",
         pattern = db.pattern or "runes",
+        emblem = db.emblem,
         categories = cats,
         tagline = db.tagline or "",
         services = db.services or {},

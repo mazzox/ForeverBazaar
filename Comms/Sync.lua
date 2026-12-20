@@ -12,6 +12,7 @@ local lastSendTime = 0
 local lastQueryReply = {}
 local chunkBuffers = {}
 local msgCounter = 0
+local selfTestUntil = 0
 
 local function SendRaw(payload, chatType, target)
     if C_ChatInfo and C_ChatInfo.SendAddonMessage then
@@ -114,6 +115,14 @@ function Sync:SendFullStore(target)
     end
 end
 
+function Sync:RunSelfTest()
+    local me = UnitName("player")
+    if not me then return end
+    selfTestUntil = GetTime() + 10
+    ns.Print("Running live WHISPER self-test to " .. me .. "...")
+    self:RequestFullStore(me)
+end
+
 local function HandleQuery(channel)
     local now = GetTime()
     if (now - (lastQueryReply[channel] or 0)) < QUERY_COOLDOWN then
@@ -162,6 +171,10 @@ local function HandleIncomingChunk(sender, pkt)
         if fullStore and fullStore.owner then
             fullStore.owner = sender
             ns.StoreManager:UpsertFullStore(fullStore)
+            if GetTime() <= selfTestUntil and sender == UnitName("player") then
+                selfTestUntil = 0
+                ns.Print(string.format("|cff4ade80Self-test PASSED!|r Live WHISPER round-trip received (%d services, %d chunk(s)).", #(fullStore.services or {}), buf.total))
+            end
             if ns.OnStoreUpdated then
                 ns.OnStoreUpdated(sender)
             end
@@ -173,7 +186,8 @@ function Sync:OnAddonMessage(prefix, message, channel, sender)
     if prefix ~= ns.COMM_PREFIX then return end
     local myName = UnitName("player")
     local shortSender = sender and sender:match("^([^%-]+)") or sender
-    if shortSender == myName then return end
+    local allowSelf = (channel == "WHISPER" and GetTime() <= selfTestUntil)
+    if shortSender == myName and not allowSelf then return end
 
     local pkt = ns.Protocol.Decode(message)
     if not pkt then return end

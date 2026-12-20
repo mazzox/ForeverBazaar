@@ -1,5 +1,7 @@
 local addonName, ns = ...
 
+ns.DEV_MODE = true -- Set to false before tagging public release
+
 local DEFAULT_GLOBAL_DB = {
     favorites = {},
     minimap = { hide = false },
@@ -75,11 +77,13 @@ eventFrame:SetScript("OnEvent", function(self, event, loadedName)
             elseif cmd == "count" then
                 local stores = ns.StoreManager:GetAllStores()
                 ns.Print("Known storefronts in directory: " .. tostring(#stores))
-            elseif cmd == "clear" then
+            elseif cmd == "clear" and ns.DEV_MODE then
                 wipe(ns.StoreManager.stores)
                 ns.Print("Cleared local storefront directory cache.")
                 if ns.MainFrame and ns.MainFrame.Refresh then ns.MainFrame:Refresh() end
-            elseif cmd == "demo" then
+            elseif cmd == "selftest" and ns.DEV_MODE then
+                if ns.Sync then ns.Sync:RunSelfTest() end
+            elseif cmd == "demo" and ns.DEV_MODE then
                 local samples = {
                     { owner = "Kaelindra", shopName = "Archmage Kael's Express Portals", zone = "Stormwind City", status = "Open", presetId = "dalaran", pattern = "runes", categories = { "Portals" }, tagline = "Instant ley-line transit across Azeroth & Zephras Isle.", hasFullDetails = true, services = {
                         { name = "Portal: Stormwind / Ironforge", price = "2g", category = "Portals", mats = "No Mats Needed", desc = "Immediate invite near Trade District.", active = true },

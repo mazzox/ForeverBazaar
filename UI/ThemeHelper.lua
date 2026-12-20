@@ -49,11 +49,11 @@ function Theme.GetStatusBorderColor(status)
 end
 
 local PATTERN_TEXTURES = {
-    runes     = { tex = "Interface\\FrameGeneral\\UI-Background-Marble", blend = "ADD",   alpha = 0.22 },
-    damask    = { tex = "Interface\\ACHIEVEMENTFRAME\\UI-Achievement-Parchment-Horizontal", blend = "ADD", alpha = 0.16 },
-    scales    = { tex = "Interface\\FrameGeneral\\UI-Background-Rock",   blend = "ADD",   alpha = 0.24 },
-    starlight = { tex = "Interface\\Cooldown\\star4",                    blend = "ADD",   alpha = 0.32 },
-    wood      = { tex = "Interface\\QUESTFRAME\\UI-QuestLogTitleHighlight", blend = "ADD", alpha = 0.18 },
+    runes     = { tex = "Interface\\FrameGeneral\\UI-Background-Marble", blend = "BLEND", alpha = 0.14 },
+    damask    = { tex = "Interface\\ACHIEVEMENTFRAME\\UI-Achievement-Parchment-Horizontal", blend = "BLEND", alpha = 0.12 },
+    scales    = { tex = "Interface\\FrameGeneral\\UI-Background-Rock",   blend = "BLEND", alpha = 0.16 },
+    starlight = { tex = "Interface\\Cooldown\\star4",                    blend = "ADD",   alpha = 0.16 },
+    wood      = { tex = "Interface\\QUESTFRAME\\UI-QuestLogTitleHighlight", blend = "BLEND", alpha = 0.10 },
 }
 
 function Theme.ApplyBannerPattern(tex, patternId)
@@ -64,6 +64,7 @@ function Theme.ApplyBannerPattern(tex, patternId)
         return
     end
     tex:SetTexture(cfg.tex)
+    tex:SetDesaturated(true)
     tex:SetBlendMode(cfg.blend)
     tex:SetAlpha(cfg.alpha)
     tex:Show()

@@ -245,7 +245,7 @@ function StoreModal:Open(owner)
     modal:Show()
     self:Refresh()
 
-    if ns.Sync and owner ~= UnitName("player") then
+    if ns.Sync and owner ~= ns.GetPlayerName() then
         ns.Sync:RequestFullStore(owner)
     end
 end

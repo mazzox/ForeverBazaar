@@ -36,7 +36,7 @@ function Sync:GetMyStoreRecord()
     local db = ns.charDb
     if not db then return nil end
 
-    local owner = UnitName("player")
+    local owner = ns.GetPlayerName()
     if not owner then return nil end
 
     local cats = {}
@@ -116,7 +116,7 @@ function Sync:SendFullStore(target)
 end
 
 function Sync:RunSelfTest()
-    local me = UnitName("player")
+    local me = ns.GetPlayerName()
     if not me then return end
     selfTestUntil = GetTime() + 10
     ns.Print("Running live WHISPER self-test to " .. me .. "...")
@@ -141,8 +141,9 @@ local function HandleQuery(channel)
 
     -- Relay up to 5 freshest known storefronts from our local directory
     local relayed = 0
+    local myName = ns.GetPlayerName()
     for _, store in ipairs(ns.StoreManager:GetAllStores()) do
-        if store.owner ~= UnitName("player") and store.status ~= "Offline" then
+        if store.owner ~= myName and store.status ~= "Offline" then
             local pkt = ns.Protocol.EncodeSummary(store)
             if pkt then
                 Sync:Enqueue(pkt, channel)
@@ -171,7 +172,7 @@ local function HandleIncomingChunk(sender, pkt)
         if fullStore and fullStore.owner then
             fullStore.owner = sender
             ns.StoreManager:UpsertFullStore(fullStore)
-            if GetTime() <= selfTestUntil and sender == UnitName("player") then
+            if GetTime() <= selfTestUntil and sender == ns.GetPlayerName() then
                 selfTestUntil = 0
                 ns.Print(string.format("|cff4ade80Self-test PASSED!|r Live WHISPER round-trip received (%d services, %d chunk(s)).", #(fullStore.services or {}), buf.total))
             end
@@ -184,7 +185,7 @@ end
 
 function Sync:OnAddonMessage(prefix, message, channel, sender)
     if prefix ~= ns.COMM_PREFIX then return end
-    local myName = UnitName("player")
+    local myName = ns.GetPlayerName()
     local shortSender = sender and sender:match("^([^%-]+)") or sender
     local allowSelf = (channel == "WHISPER" and GetTime() <= selfTestUntil)
     if shortSender == myName and not allowSelf then return end

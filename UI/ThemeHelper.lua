@@ -94,14 +94,20 @@ end
 
 function Theme.OpenServiceWhisper(owner, serviceName, price)
     if not owner then return end
-    local text
+    local msg
     if serviceName then
-        text = string.format("/w %s Hey! Looking to buy [%s] (%s) via ForeverBazaar.", owner, serviceName, price or "Tip")
+        msg = string.format("Hey! Looking to buy [%s] (%s) via ForeverBazaar.", serviceName, price or "Tip")
     else
-        text = string.format("/w %s Hey! Saw your storefront on ForeverBazaar — are you available?", owner)
+        msg = "Hey! Saw your storefront on ForeverBazaar — are you available?"
     end
-    if ChatFrame_OpenChat then
-        ChatFrame_OpenChat(text)
+    if ChatFrame_SendTell then
+        ChatFrame_SendTell(owner)
+        local editBox = ChatEdit_GetActiveWindow and ChatEdit_GetActiveWindow()
+        if editBox then
+            editBox:SetText(msg)
+        end
+    elseif ChatFrame_OpenChat then
+        ChatFrame_OpenChat("/w " .. owner .. " " .. msg)
     end
 end
 

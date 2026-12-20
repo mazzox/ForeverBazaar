@@ -33,6 +33,10 @@ local function ApplyDefaults(target, defaults)
     end
 end
 
+function ns.GetPlayerName()
+    return (GetUnitName and GetUnitName("player")) or UnitName("player") or "Adventurer"
+end
+
 function ns.Print(msg)
     DEFAULT_CHAT_FRAME:AddMessage("|cffffd100[ForeverBazaar]|r " .. tostring(msg))
 end
@@ -56,8 +60,7 @@ eventFrame:SetScript("OnEvent", function(self, event, loadedName)
         ApplyDefaults(ForeverBazaarCharDB, DEFAULT_CHAR_DB)
 
         if ForeverBazaarCharDB.shopName == "" then
-            local playerName = UnitName("player") or "Adventurer"
-            ForeverBazaarCharDB.shopName = playerName .. "'s Bazaar"
+            ForeverBazaarCharDB.shopName = ns.GetPlayerName() .. "'s Bazaar"
         end
 
         ns.db = ForeverBazaarDB

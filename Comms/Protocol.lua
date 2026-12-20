@@ -97,7 +97,7 @@ function Protocol.EncodeFullStoreChunks(store, msgId)
         Sanitize(store.zone, 32),
         Sanitize(store.status, 10),
         Sanitize(store.presetId, 16),
-        Sanitize(store.pattern, 16),
+        Sanitize(EmblemToId(store.emblem), 16),
         Sanitize(store.tagline, 80),
         table.concat(serviceChunks, SUB_SEP),
     }, SEP)
@@ -123,6 +123,22 @@ end
 -- Decode any incoming ForeverBazaar packet
 function Protocol.Decode(raw)
     if type(raw) ~= "string" or raw == "" then return nil end
+
+    -- Fast-path for chunked F packets so SEP characters inside payload stay intact
+    local fVer, fMsgId, fIdx, fTotal, fPayload = raw:match("^(%d+)" .. SEP .. "F" .. SEP .. "([^" .. SEP .. "]+)" .. SEP .. "(%d+)" .. SEP .. "(%d+)" .. SEP .. "(.*)$")
+    if fVer then
+        local ver = tonumber(fVer)
+        if not ver or ver > ns.PROTOCOL_VERSION then return nil end
+        return {
+            type = "F",
+            version = ver,
+            msgId = fMsgId,
+            index = tonumber(fIdx) or 1,
+            total = tonumber(fTotal) or 1,
+            payload = fPayload or "",
+        }
+    end
+
     local fields = Split(raw, SEP)
     local ver = tonumber(fields[1])
     if not ver or ver > ns.PROTOCOL_VERSION then
@@ -192,7 +208,7 @@ function Protocol.DecodeFullBody(body)
         zone = fields[3],
         status = fields[4],
         presetId = fields[5],
-        pattern = fields[6],
+        emblem = IdToEmblem(fields[6]),
         tagline = fields[7] or "",
         services = services,
         hasFullDetails = true,

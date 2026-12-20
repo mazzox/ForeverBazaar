@@ -195,7 +195,7 @@ end
 local function AcquireListRow(i)
     if listPool[i] then return listPool[i] end
     local row = CreateFrame("Frame", nil, frame.scrollChild, "BackdropTemplate")
-    row:SetSize(616, 36)
+    row:SetSize(598, 36)
     row:SetBackdrop(ns.Theme.INSET_BACKDROP)
     row:SetBackdropColor(0.08, 0.06, 0.05, 0.94)
 
@@ -209,13 +209,13 @@ local function AcquireListRow(i)
 
     row.title = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     row.title:SetPoint("LEFT", row.favBtn, "RIGHT", 8, 0)
-    row.title:SetWidth(210)
+    row.title:SetWidth(196)
     row.title:SetJustifyH("LEFT")
     row.title:SetWordWrap(false)
 
     row.meta = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     row.meta:SetPoint("LEFT", row.title, "RIGHT", 8, 0)
-    row.meta:SetWidth(160)
+    row.meta:SetWidth(152)
     row.meta:SetJustifyH("LEFT")
     row.meta:SetWordWrap(false)
 
@@ -415,7 +415,7 @@ local function BuildFrame()
     frame.countText:SetPoint("LEFT", 10, 0)
 
     local viewBtn = CreateFrame("Button", nil, toolbar, "UIPanelButtonTemplate")
-    viewBtn:SetSize(108, 22)
+    viewBtn:SetSize(136, 22)
     viewBtn:SetPoint("RIGHT", -8, 0)
     viewBtn:SetScript("OnClick", function()
         ns.db.viewMode = (ns.db.viewMode == "grid") and "list" or "grid"

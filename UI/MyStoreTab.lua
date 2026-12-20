@@ -74,30 +74,30 @@ function MyStoreTab:Build(parent)
     left:SetBackdropBorderColor(0.42, 0.31, 0.15, 0.9)
 
     local srvHeader = left:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    srvHeader:SetPoint("TOPLEFT", 12, -10)
+    srvHeader:SetPoint("TOPLEFT", 14, -10)
     srvHeader:SetText("|cffffd1002. Service Menu & Pricing|r")
 
-    local srvNameBox = CreateLabeledInput(left, "Service Name", 220, srvHeader, "BOTTOMLEFT", 0, -8)
-    local goldBox = CreateLabeledInput(left, "Gold", 52, srvHeader, "BOTTOMLEFT", 234, -8)
+    local srvNameBox = CreateLabeledInput(left, "Service Name", 252, srvHeader, "BOTTOMLEFT", 0, -8)
+    local goldBox = CreateLabeledInput(left, "Gold", 54, srvHeader, "BOTTOMLEFT", 268, -8)
     goldBox:SetNumeric(true)
     goldBox:SetText("5")
 
     local catLabel = left:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    catLabel:SetPoint("TOPLEFT", srvHeader, "BOTTOMLEFT", 300, -8)
+    catLabel:SetPoint("TOPLEFT", srvHeader, "BOTTOMLEFT", 336, -8)
     catLabel:SetText("Category")
 
     local catOptions = {}
     for _, c in ipairs(ns.CATEGORIES) do
         table.insert(catOptions, { value = c.id, label = c.label })
     end
-    local catDropdown = ns.Theme.CreateDropdown(left, 112, catOptions, catOptions[1].value)
-    catDropdown:SetPoint("TOPLEFT", catLabel, "BOTTOMLEFT", 0, -4)
+    local catDropdown = ns.Theme.CreateDropdown(left, 126, catOptions, catOptions[1].value)
+    catDropdown:SetPoint("TOPRIGHT", left, "TOPRIGHT", -14, -42)
 
     local tipCheck = CreateFrame("CheckButton", nil, left, "UICheckButtonTemplate")
     tipCheck:SetSize(22, 22)
-    tipCheck:SetPoint("TOPLEFT", srvNameBox, "BOTTOMLEFT", -6, -10)
+    tipCheck:SetPoint("TOPLEFT", left, "TOPLEFT", 11, -72)
     local tipLabel = left:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    tipLabel:SetPoint("LEFT", tipCheck, "RIGHT", 2, 0)
+    tipLabel:SetPoint("LEFT", tipCheck, "RIGHT", 3, 0)
     tipLabel:SetText("Tip / Free")
 
     local matsOptions = {
@@ -105,13 +105,12 @@ function MyStoreTab:Build(parent)
         { value = "Mats Included",  label = "Mats Included" },
         { value = "No Mats Needed", label = "No Mats Needed" },
     }
-    local matsDropdown = ns.Theme.CreateDropdown(left, 128, matsOptions, "Your Mats")
-    matsDropdown:SetPoint("LEFT", tipLabel, "RIGHT", 14, 0)
+    local matsDropdown = ns.Theme.CreateDropdown(left, 136, matsOptions, "Your Mats")
+    matsDropdown:SetPoint("LEFT", tipLabel, "RIGHT", 16, 0)
 
     local addBtn = CreateFrame("Button", nil, left, "UIPanelButtonTemplate")
-    addBtn:SetSize(108, 22)
-    addBtn:SetPoint("RIGHT", left, "RIGHT", -14, 0)
-    addBtn:SetPoint("TOP", matsDropdown, "TOP", 0, 0)
+    addBtn:SetSize(126, 22)
+    addBtn:SetPoint("TOPRIGHT", left, "TOPRIGHT", -14, -72)
     addBtn:SetText("+ Add Service")
     addBtn:SetScript("OnClick", function()
         local name = (srvNameBox:GetText() or ""):trim()
@@ -136,8 +135,8 @@ function MyStoreTab:Build(parent)
 
     -- Scrollable Service List
     local listBox = CreateFrame("Frame", nil, left, "BackdropTemplate")
-    listBox:SetPoint("TOPLEFT", tipCheck, "BOTTOMLEFT", 2, -8)
-    listBox:SetPoint("BOTTOMRIGHT", left, "BOTTOMRIGHT", -10, 10)
+    listBox:SetPoint("TOPLEFT", left, "TOPLEFT", 14, -104)
+    listBox:SetPoint("BOTTOMRIGHT", left, "BOTTOMRIGHT", -14, 12)
     listBox:SetBackdrop(ns.Theme.INSET_BACKDROP)
     listBox:SetBackdropColor(0.04, 0.03, 0.03, 0.9)
     listBox:SetBackdropBorderColor(0.25, 0.19, 0.09, 0.85)

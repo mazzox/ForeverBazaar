@@ -10,22 +10,57 @@ MinimapBtn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 MinimapBtn:RegisterForDrag("LeftButton")
 MinimapBtn:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
 
-local icon = MinimapBtn:CreateTexture(nil, "BACKGROUND")
-icon:SetTexture("Interface\\Icons\\INV_Misc_Coin_02")
-icon:SetSize(20, 20)
-icon:SetPoint("CENTER", 0, 1)
+-- Dark circular backing
+local bg = MinimapBtn:CreateTexture(nil, "BACKGROUND")
+bg:SetTexture("Interface\\Minimap\\UI-Minimap-Background")
+bg:SetSize(24, 24)
+bg:SetPoint("CENTER", 0, 0)
 
+-- Gold coin stack icon with circular mask
+local icon = MinimapBtn:CreateTexture(nil, "ARTWORK")
+icon:SetTexture("Interface\\Icons\\INV_Misc_Coin_01")
+icon:SetSize(20, 20)
+icon:SetPoint("CENTER", 0, 0)
+icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+if icon.SetMask then
+    pcall(icon.SetMask, icon, "Interface\\CHARACTERFRAME\\TempPortraitAlphaMask")
+end
+
+-- Classic Blizzard tracking ring
 local border = MinimapBtn:CreateTexture(nil, "OVERLAY")
 border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
 border:SetSize(54, 54)
 border:SetPoint("TOPLEFT", 0, 0)
+
+-- Live Status Dot (bottom-right corner)
+local statusDot = MinimapBtn:CreateTexture(nil, "OVERLAY", nil, 2)
+statusDot:SetSize(11, 11)
+statusDot:SetPoint("BOTTOMRIGHT", -1, 1)
 
 local angle = 225
 local function UpdatePosition()
     local rad = math.rad(angle)
     local x = math.cos(rad) * 80
     local y = math.sin(rad) * 80
+    MinimapBtn:ClearAllPoints()
     MinimapBtn:SetPoint("CENTER", Minimap, "CENTER", x, y)
+end
+
+function MinimapBtn:Refresh()
+    if ns.db and ns.db.minimap and ns.db.minimap.hide then
+        self:Hide()
+        return
+    end
+    self:Show()
+
+    local status = (ns.charDb and ns.charDb.status) or "Offline"
+    if status == "Open" then
+        statusDot:SetTexture("Interface\\FriendsFrame\\StatusIcon-Online")
+    elseif status == "Busy" then
+        statusDot:SetTexture("Interface\\FriendsFrame\\StatusIcon-Away")
+    else
+        statusDot:SetTexture("Interface\\FriendsFrame\\StatusIcon-Offline")
+    end
 end
 
 MinimapBtn:SetScript("OnDragStart", function(self)
@@ -57,12 +92,33 @@ end)
 
 MinimapBtn:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-    GameTooltip:AddLine("ForeverBazaar", 1, 0.82, 0)
+    GameTooltip:AddDoubleLine("ForeverBazaar", "v" .. (ns.VERSION or "0.1.0"), 1, 0.82, 0, 0.75, 0.65, 0.48)
+
     if ns.charDb then
-        GameTooltip:AddLine("My Shop: " .. ns.Theme.GetStatusBadgeText(ns.charDb.status), 1, 1, 1)
+        local activeCount = 0
+        for _, srv in ipairs(ns.charDb.services or {}) do
+            if srv.active ~= false then activeCount = activeCount + 1 end
+        end
+        GameTooltip:AddLine(
+            string.format("My Shop: %s |cffbfa77a(%d active %s)|r",
+                ns.Theme.GetStatusBadgeText(ns.charDb.status),
+                activeCount,
+                activeCount == 1 and "service" or "services"
+            ),
+            1, 1, 1
+        )
     end
-    GameTooltip:AddLine("|cffccccccLeft-Click:|r Open Bazaar", 0.8, 0.8, 0.8)
-    GameTooltip:AddLine("|cffccccccRight-Click:|r Cycle Open / Busy / Offline", 0.8, 0.8, 0.8)
+
+    local cachedCount = ns.StoreManager and #ns.StoreManager:GetAllStores() or 0
+    GameTooltip:AddLine(
+        string.format("Bazaar: |cffffd100%d|r %s cached", cachedCount, cachedCount == 1 and "storefront" or "storefronts"),
+        0.85, 0.85, 0.85
+    )
+
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine("|cffffd100Left-Click:|r Open ForeverBazaar", 0.9, 0.9, 0.9)
+    GameTooltip:AddLine("|cffffd100Right-Click:|r Cycle Shop Status", 0.9, 0.9, 0.9)
+    GameTooltip:AddLine("|cffffd100Drag:|r Move Icon", 0.75, 0.75, 0.75)
     GameTooltip:Show()
 end)
 
@@ -77,4 +133,5 @@ initFrame:SetScript("OnEvent", function()
         angle = ns.db.minimap.angle
     end
     UpdatePosition()
+    MinimapBtn:Refresh()
 end)

@@ -4,9 +4,12 @@ ns.DEV_MODE = true -- Set to false before tagging public release
 
 local DEFAULT_GLOBAL_DB = {
     favorites = {},
-    minimap = { hide = false },
+    minimap = { hide = false, angle = 225 },
     viewMode = "grid",
     sortBy = "online",
+    startupStatus = "offline", -- "offline" | "remember"
+    enableYellSync = true,
+    defaultOpenOnly = false,
 }
 
 local DEFAULT_CHAR_DB = {
@@ -63,6 +66,10 @@ eventFrame:SetScript("OnEvent", function(self, event, loadedName)
             ForeverBazaarCharDB.shopName = ns.GetPlayerName() .. "'s Bazaar"
         end
 
+        if ForeverBazaarDB.startupStatus == "offline" then
+            ForeverBazaarCharDB.status = "Offline"
+        end
+
         ns.db = ForeverBazaarDB
         ns.charDb = ForeverBazaarCharDB
 
@@ -80,6 +87,10 @@ eventFrame:SetScript("OnEvent", function(self, event, loadedName)
             elseif cmd == "count" then
                 local stores = ns.StoreManager:GetAllStores()
                 ns.Print("Known storefronts in directory: " .. tostring(#stores))
+            elseif cmd == "options" or cmd == "settings" then
+                if ns.SettingsModal and ns.SettingsModal.Toggle then
+                    ns.SettingsModal:Toggle()
+                end
             elseif cmd == "clear" and ns.DEV_MODE then
                 wipe(ns.StoreManager.stores)
                 ns.Print("Cleared local storefront directory cache.")

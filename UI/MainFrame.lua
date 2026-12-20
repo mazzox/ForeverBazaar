@@ -111,6 +111,9 @@ function ns.CycleMyStatus()
     if ns.Sync then
         ns.Sync:BroadcastMySummary(true)
     end
+    if ns.MinimapBtn and ns.MinimapBtn.Refresh then
+        ns.MinimapBtn:Refresh()
+    end
     if frame and frame:IsShown() then
         MainFrame:Refresh()
     end
@@ -326,11 +329,21 @@ local function BuildFrame()
 
     local statusBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
     statusBtn:SetSize(128, 24)
-    statusBtn:SetPoint("RIGHT", browseTabBtn, "LEFT", -12, 0)
+    statusBtn:SetPoint("RIGHT", browseTabBtn, "LEFT", -10, 0)
     statusBtn:SetScript("OnClick", function()
         ns.CycleMyStatus()
     end)
     frame.statusBtn = statusBtn
+
+    local optionsBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+    optionsBtn:SetSize(68, 24)
+    optionsBtn:SetPoint("RIGHT", statusBtn, "LEFT", -6, 0)
+    optionsBtn:SetText("Options")
+    optionsBtn:SetScript("OnClick", function()
+        if ns.SettingsModal and ns.SettingsModal.Toggle then
+            ns.SettingsModal:Toggle()
+        end
+    end)
 
     -- Browser Container
     local browser = CreateFrame("Frame", nil, frame)
@@ -442,6 +455,10 @@ local function BuildFrame()
     local openChk = CreateFrame("CheckButton", nil, sidebar, "UICheckButtonTemplate")
     openChk:SetSize(22, 22)
     openChk:SetPoint("TOPLEFT", zoneBox, "BOTTOMLEFT", -6, -8)
+    if ns.db and ns.db.defaultOpenOnly then
+        filterState.openOnly = true
+        openChk:SetChecked(true)
+    end
     openChk:SetScript("OnClick", function(self)
         filterState.openOnly = self:GetChecked()
         MainFrame:RefreshResults()

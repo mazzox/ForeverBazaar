@@ -86,7 +86,7 @@ function Sync:BroadcastMySummary(includeYell)
     for _, ch in ipairs(self:GetActiveMeshChannels()) do
         self:Enqueue(packet, ch)
     end
-    if includeYell then
+    if includeYell and (not ns.db or ns.db.enableYellSync ~= false) then
         self:Enqueue(packet, "YELL")
     end
 end
@@ -96,7 +96,9 @@ function Sync:RequestMeshSync()
     for _, ch in ipairs(self:GetActiveMeshChannels()) do
         self:Enqueue(queryPacket, ch)
     end
-    self:Enqueue(queryPacket, "YELL")
+    if not ns.db or ns.db.enableYellSync ~= false then
+        self:Enqueue(queryPacket, "YELL")
+    end
 end
 
 function Sync:RequestFullStore(owner)

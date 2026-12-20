@@ -15,7 +15,8 @@ local function EnsureModal()
     modal:SetPoint("CENTER")
     modal:SetFrameStrata("DIALOG")
     modal:SetBackdrop(ns.Theme.DARK_WOOD_BACKDROP)
-    modal:SetBackdropColor(0.08, 0.06, 0.05, 0.98)
+    modal:SetBackdropColor(0.07, 0.05, 0.04, 0.98)
+    ns.Theme.ApplySolidBackground(modal, 0.07, 0.05, 0.04, 0.98)
     modal:EnableMouse(true)
     modal:SetMovable(true)
     modal:RegisterForDrag("LeftButton")
@@ -31,10 +32,12 @@ local function EnsureModal()
     banner:SetPoint("TOPRIGHT", -12, -12)
     banner:SetHeight(98)
     banner:SetBackdrop(ns.Theme.INSET_BACKDROP)
+    banner:SetBackdropColor(0.06, 0.05, 0.04, 0.95)
     modal.banner = banner
 
-    local bannerBg = banner:CreateTexture(nil, "BACKGROUND")
-    bannerBg:SetAllPoints()
+    local bannerBg = banner:CreateTexture(nil, "BACKGROUND", nil, -6)
+    bannerBg:SetPoint("TOPLEFT", 3, -3)
+    bannerBg:SetPoint("BOTTOMRIGHT", -3, 3)
     bannerBg:SetTexture("Interface\\Buttons\\WHITE8X8")
     modal.bannerBg = bannerBg
 
@@ -111,10 +114,6 @@ local function EnsureModal()
     modal.emptyText = emptyText
 
     -- Footer Actions
-    local tipText = modal:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    tipText:SetPoint("BOTTOMLEFT", modal, "BOTTOMLEFT", 16, 20)
-    tipText:SetText("Whisper provider to confirm cooldowns or group spot.")
-
     local inviteBtn = CreateFrame("Button", nil, modal, "UIPanelButtonTemplate")
     inviteBtn:SetSize(124, 26)
     inviteBtn:SetPoint("BOTTOMRIGHT", modal, "BOTTOMRIGHT", -14, 14)
@@ -128,7 +127,7 @@ local function EnsureModal()
     modal.inviteBtn = inviteBtn
 
     local whisperBtn = CreateFrame("Button", nil, modal, "UIPanelButtonTemplate")
-    whisperBtn:SetSize(120, 26)
+    whisperBtn:SetSize(124, 26)
     whisperBtn:SetPoint("RIGHT", inviteBtn, "LEFT", -8, 0)
     whisperBtn:SetText("Whisper")
     whisperBtn:SetScript("OnClick", function()
@@ -138,6 +137,13 @@ local function EnsureModal()
         end
     end)
     modal.whisperBtn = whisperBtn
+
+    local tipText = modal:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    tipText:SetPoint("BOTTOMLEFT", modal, "BOTTOMLEFT", 16, 20)
+    tipText:SetPoint("RIGHT", whisperBtn, "LEFT", -10, 0)
+    tipText:SetJustifyH("LEFT")
+    tipText:SetWordWrap(false)
+    tipText:SetText("Whisper provider to confirm spot.")
 
     return modal
 end
@@ -203,7 +209,7 @@ function StoreModal:Refresh()
     ))
 
     local isFav = ns.StoreManager:IsFavorite(store.owner)
-    modal.favBtn:SetText(isFav and "|cffffd100★ Saved|r" or "☆ Save")
+    modal.favBtn:SetText(isFav and (ns.Theme.STAR_INLINE .. " |cffffd100Saved|r") or (ns.Theme.STAR_INLINE .. " Save"))
     modal.whisperBtn:SetText("Whisper " .. store.owner)
 
     for _, row in ipairs(rowPool) do

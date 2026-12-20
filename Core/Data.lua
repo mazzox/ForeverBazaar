@@ -78,3 +78,14 @@ ns.BANNER_PATTERNS = {
     { id = "starlight", label = "Astral Starlight" },
     { id = "wood",      label = "Tavern Timber" },
 }
+
+ns.EMBLEMS = {
+    { id = "portal",   label = "Portal",   texture = "Interface\\Icons\\Spell_Arcane_PortalStormwind" },
+    { id = "nether",   label = "Nether",   texture = "Interface\\Icons\\Spell_Shadow_SummonVoidWalker" },
+    { id = "key",      label = "Lockpick", texture = "Interface\\Icons\\INV_Misc_Key_03" },
+    { id = "anvil",    label = "Anvil",    texture = "Interface\\Icons\\Trade_BlackSmithing" },
+    { id = "enchant",  label = "Enchant",  texture = "Interface\\Icons\\Trade_Engraving" },
+    { id = "potion",   label = "Alchemy",  texture = "Interface\\Icons\\INV_Potion_54" },
+    { id = "tankard",  label = "Tavern",   texture = "Interface\\Icons\\INV_Drink_05" },
+    { id = "gryphon",  label = "Crest",    texture = "Interface\\Icons\\Ability_Mount_Gryphon_01" },
+}

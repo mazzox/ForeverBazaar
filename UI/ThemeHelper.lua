@@ -49,13 +49,24 @@ function Theme.GetStatusBorderColor(status, presetId)
     return 0.35, 0.40, 0.48, 0.70
 end
 
+Theme.STAR_ICON = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1"
+Theme.STAR_INLINE = "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_1:12:12|t"
+
+function Theme.ApplySolidBackground(frame, r, g, b, a)
+    local bg = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
+    bg:SetPoint("TOPLEFT", 4, -4)
+    bg:SetPoint("BOTTOMRIGHT", -4, 4)
+    bg:SetColorTexture(r or 0.07, g or 0.05, b or 0.04, a or 0.98)
+    return bg
+end
+
 function Theme.GetStatusBadgeText(status)
     if status == "Open" then
-        return "|cff4ade80● Open|r"
+        return "|TInterface\\FriendsFrame\\StatusIcon-Online:12:12|t |cff4ade80Open|r"
     elseif status == "Busy" then
-        return "|cfffbbf24● Busy|r"
+        return "|TInterface\\FriendsFrame\\StatusIcon-Away:12:12|t |cfffbbf24Busy|r"
     end
-    return "|cff94a3b8○ Offline|r"
+    return "|TInterface\\FriendsFrame\\StatusIcon-Offline:12:12|t |cff94a3b8Offline|r"
 end
 
 function Theme.FormatPrice(priceStr)

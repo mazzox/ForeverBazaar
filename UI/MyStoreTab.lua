@@ -70,15 +70,19 @@ function MyStoreTab:Build(parent)
     srvHeader:SetPoint("TOPLEFT", tagBox, "BOTTOMLEFT", -4, -16)
     srvHeader:SetText("|cffffd1002. Service Menu & Pricing|r")
 
-    local srvNameBox = CreateLabeledInput(left, "Service Name", 230, srvHeader, "BOTTOMLEFT", 0, -8)
-    local goldBox = CreateLabeledInput(left, "Gold", 52, srvHeader, "BOTTOMLEFT", 244, -8)
+    local srvNameBox = CreateLabeledInput(left, "Service Name", 220, srvHeader, "BOTTOMLEFT", 0, -8)
+    local goldBox = CreateLabeledInput(left, "Gold", 52, srvHeader, "BOTTOMLEFT", 234, -8)
     goldBox:SetNumeric(true)
     goldBox:SetText("5")
 
+    local catLabel = left:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    catLabel:SetPoint("TOPLEFT", srvHeader, "BOTTOMLEFT", 300, -8)
+    catLabel:SetText("Category")
+
     local selectedCatIndex = 1
     local catBtn = CreateFrame("Button", nil, left, "UIPanelButtonTemplate")
-    catBtn:SetSize(88, 22)
-    catBtn:SetPoint("TOPLEFT", goldBox, "TOPRIGHT", 10, 0)
+    catBtn:SetSize(92, 22)
+    catBtn:SetPoint("TOPLEFT", catLabel, "BOTTOMLEFT", 0, -4)
     catBtn:SetText(ns.CATEGORIES[selectedCatIndex].id)
     catBtn:SetScript("OnClick", function(self)
         selectedCatIndex = (selectedCatIndex % #ns.CATEGORIES) + 1
@@ -104,8 +108,8 @@ function MyStoreTab:Build(parent)
     end)
 
     local addBtn = CreateFrame("Button", nil, left, "UIPanelButtonTemplate")
-    addBtn:SetSize(96, 22)
-    addBtn:SetPoint("TOPRIGHT", catBtn, "BOTTOMRIGHT", 76, -8)
+    addBtn:SetSize(102, 22)
+    addBtn:SetPoint("TOPRIGHT", left, "TOPRIGHT", -14, -182)
     addBtn:SetText("+ Add Service")
     addBtn:SetScript("OnClick", function()
         local name = (srvNameBox:GetText() or ""):trim()
@@ -218,10 +222,64 @@ function MyStoreTab:Build(parent)
     end
 
     local autoInfo = right:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    autoInfo:SetPoint("TOPLEFT", themeHeader, "BOTTOMLEFT", 0, -98)
+    autoInfo:SetPoint("TOPLEFT", themeHeader, "BOTTOMLEFT", 0, -94)
     autoInfo:SetPoint("RIGHT", right, "RIGHT", -12, 0)
     autoInfo:SetJustifyH("LEFT")
-    autoInfo:SetText("Accent color & status border (Solid=Open, Dashed=Busy, Dim=Offline) update automatically.")
+    autoInfo:SetText("Accent & status border (Solid=Open, Dashed=Busy, Dim=Offline) are automatic.")
+
+    -- Shop Emblem Picker (8 WoW Icons)
+    local emblemHeader = right:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    emblemHeader:SetPoint("TOPLEFT", autoInfo, "BOTTOMLEFT", 0, -10)
+    emblemHeader:SetText("|cffffd100Shop Emblem / Icon|r")
+
+    container.emblemButtons = {}
+    for i, emb in ipairs(ns.EMBLEMS) do
+        local btn = CreateFrame("Button", nil, right, "BackdropTemplate")
+        btn:SetSize(34, 34)
+        btn:SetPoint("TOPLEFT", emblemHeader, "BOTTOMLEFT", (i - 1) * 40, -6)
+        btn:SetBackdrop(ns.Theme.INSET_BACKDROP)
+        btn:SetBackdropColor(0.05, 0.04, 0.03, 0.95)
+
+        local tex = btn:CreateTexture(nil, "ARTWORK")
+        tex:SetPoint("TOPLEFT", 4, -4)
+        tex:SetPoint("BOTTOMRIGHT", -4, 4)
+        tex:SetTexture(emb.texture)
+
+        btn:SetScript("OnClick", function()
+            ns.charDb.emblem = emb.texture
+            MyStoreTab:Refresh()
+            if ns.Sync then ns.Sync:BroadcastMySummary(false) end
+        end)
+        btn:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:AddLine(emb.label, 1, 0.82, 0)
+            GameTooltip:Show()
+        end)
+        btn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+        container.emblemButtons[emb.texture] = btn
+    end
+
+    -- Banner Pattern Selector
+    local patHeader = right:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    patHeader:SetPoint("TOPLEFT", emblemHeader, "BOTTOMLEFT", 0, -52)
+    patHeader:SetText("|cffffd100Banner Pattern|r")
+
+    local patBtn = CreateFrame("Button", nil, right, "UIPanelButtonTemplate")
+    patBtn:SetSize(180, 22)
+    patBtn:SetPoint("LEFT", patHeader, "RIGHT", 12, 0)
+    patBtn:SetScript("OnClick", function()
+        local cur = ns.charDb.pattern or "none"
+        local idx = 1
+        for i, p in ipairs(ns.BANNER_PATTERNS) do
+            if p.id == cur then idx = i break end
+        end
+        local nextPat = ns.BANNER_PATTERNS[(idx % #ns.BANNER_PATTERNS) + 1]
+        ns.charDb.pattern = nextPat.id
+        MyStoreTab:Refresh()
+        if ns.Sync then ns.Sync:BroadcastMySummary(false) end
+    end)
+    container.patBtn = patBtn
 
     -- Manual Trade Ad & Broadcast Buttons
     local adBtn = CreateFrame("Button", nil, right, "UIPanelButtonTemplate")
@@ -278,6 +336,24 @@ function MyStoreTab:Refresh()
     end
 
     self:RefreshPreview()
+
+    if container.emblemButtons then
+        for texPath, btn in pairs(container.emblemButtons) do
+            if texPath == db.emblem then
+                btn:SetBackdropBorderColor(1, 0.82, 0, 1)
+            else
+                btn:SetBackdropBorderColor(0.35, 0.25, 0.12, 0.8)
+            end
+        end
+    end
+
+    if container.patBtn then
+        local patLabel = "Clean / Solid"
+        for _, p in ipairs(ns.BANNER_PATTERNS) do
+            if p.id == db.pattern then patLabel = p.label break end
+        end
+        container.patBtn:SetText(patLabel .. "  >")
+    end
 
     for _, row in ipairs(serviceRows) do
         row:Hide()

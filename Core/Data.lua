@@ -1,7 +1,7 @@
 local _, ns = ...
 
 ns.ADDON_NAME = "ForeverBazaar"
-ns.VERSION = "0.1.0-dev"
+ns.VERSION = "0.1.0"
 ns.PROTOCOL_VERSION = 1
 
 -- v1 Quick Service Categories (Professions catalog planned for v2)

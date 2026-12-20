@@ -1,6 +1,6 @@
 local addonName, ns = ...
 
-ns.DEV_MODE = true -- Set to false before tagging public release
+ns.DEV_MODE = false -- Set to true locally to enable /fb demo, /fb clear, and /fb selftest
 
 local DEFAULT_GLOBAL_DB = {
     favorites = {},

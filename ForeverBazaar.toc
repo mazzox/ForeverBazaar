@@ -2,7 +2,8 @@
 ## Title: ForeverBazaar
 ## Notes: Player service marketplace & customizable storefronts for WoW: Forever (Portals, Summons, Lockpicking, Enchants).
 ## Author: ForeverBazaar Contributors
-## Version: 0.1.0-dev
+## Version: 0.1.0
+## X-License: GPL-3.0
 ## SavedVariables: ForeverBazaarDB
 ## SavedVariablesPerCharacter: ForeverBazaarCharDB
 

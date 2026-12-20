@@ -86,15 +86,12 @@ function MyStoreTab:Build(parent)
     catLabel:SetPoint("TOPLEFT", srvHeader, "BOTTOMLEFT", 300, -8)
     catLabel:SetText("Category")
 
-    local selectedCatIndex = 1
-    local catBtn = CreateFrame("Button", nil, left, "UIPanelButtonTemplate")
-    catBtn:SetSize(96, 22)
-    catBtn:SetPoint("TOPLEFT", catLabel, "BOTTOMLEFT", 0, -4)
-    catBtn:SetText(ns.CATEGORIES[selectedCatIndex].id)
-    catBtn:SetScript("OnClick", function(self)
-        selectedCatIndex = (selectedCatIndex % #ns.CATEGORIES) + 1
-        self:SetText(ns.CATEGORIES[selectedCatIndex].id)
-    end)
+    local catOptions = {}
+    for _, c in ipairs(ns.CATEGORIES) do
+        table.insert(catOptions, { value = c.id, label = c.label })
+    end
+    local catDropdown = ns.Theme.CreateDropdown(left, 112, catOptions, catOptions[1].value)
+    catDropdown:SetPoint("TOPLEFT", catLabel, "BOTTOMLEFT", 0, -4)
 
     local tipCheck = CreateFrame("CheckButton", nil, left, "UICheckButtonTemplate")
     tipCheck:SetSize(22, 22)
@@ -103,21 +100,18 @@ function MyStoreTab:Build(parent)
     tipLabel:SetPoint("LEFT", tipCheck, "RIGHT", 2, 0)
     tipLabel:SetText("Tip / Free")
 
-    local matsOptions = { "Your Mats", "Mats Included", "No Mats Needed" }
-    local matsIndex = 1
-    local matsBtn = CreateFrame("Button", nil, left, "UIPanelButtonTemplate")
-    matsBtn:SetSize(118, 22)
-    matsBtn:SetPoint("LEFT", tipLabel, "RIGHT", 14, 0)
-    matsBtn:SetText(matsOptions[matsIndex])
-    matsBtn:SetScript("OnClick", function(self)
-        matsIndex = (matsIndex % #matsOptions) + 1
-        self:SetText(matsOptions[matsIndex])
-    end)
+    local matsOptions = {
+        { value = "Your Mats",      label = "Your Mats" },
+        { value = "Mats Included",  label = "Mats Included" },
+        { value = "No Mats Needed", label = "No Mats Needed" },
+    }
+    local matsDropdown = ns.Theme.CreateDropdown(left, 128, matsOptions, "Your Mats")
+    matsDropdown:SetPoint("LEFT", tipLabel, "RIGHT", 14, 0)
 
     local addBtn = CreateFrame("Button", nil, left, "UIPanelButtonTemplate")
     addBtn:SetSize(108, 22)
     addBtn:SetPoint("RIGHT", left, "RIGHT", -14, 0)
-    addBtn:SetPoint("TOP", matsBtn, "TOP", 0, 0)
+    addBtn:SetPoint("TOP", matsDropdown, "TOP", 0, 0)
     addBtn:SetText("+ Add Service")
     addBtn:SetScript("OnClick", function()
         local name = (srvNameBox:GetText() or ""):trim()
@@ -126,12 +120,13 @@ function MyStoreTab:Build(parent)
             return
         end
         local price = tipCheck:GetChecked() and "Tip" or (tostring(tonumber(goldBox:GetText()) or 5) .. "g")
+        local matsVal = matsDropdown:GetValue()
         table.insert(ns.charDb.services, {
             name = name,
             price = price,
-            category = ns.CATEGORIES[selectedCatIndex].id,
-            mats = matsOptions[matsIndex],
-            desc = matsOptions[matsIndex],
+            category = catDropdown:GetValue(),
+            mats = matsVal,
+            desc = matsVal,
             active = true,
         })
         srvNameBox:SetText("")
@@ -268,26 +263,24 @@ function MyStoreTab:Build(parent)
         container.emblemButtons[emb.texture] = btn
     end
 
-    -- Banner Pattern Selector
+    -- Banner Pattern Selector (Dropdown)
     local patHeader = right:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     patHeader:SetPoint("TOPLEFT", emblemHeader, "BOTTOMLEFT", 0, -52)
     patHeader:SetText("|cffffd100Banner Pattern|r")
 
-    local patBtn = CreateFrame("Button", nil, right, "UIPanelButtonTemplate")
-    patBtn:SetSize(180, 22)
-    patBtn:SetPoint("LEFT", patHeader, "RIGHT", 12, 0)
-    patBtn:SetScript("OnClick", function()
-        local cur = ns.charDb.pattern or "none"
-        local idx = 1
-        for i, p in ipairs(ns.BANNER_PATTERNS) do
-            if p.id == cur then idx = i break end
+    local patOptions = {}
+    for _, p in ipairs(ns.BANNER_PATTERNS) do
+        table.insert(patOptions, { value = p.id, label = p.label })
+    end
+    local patDropdown = ns.Theme.CreateDropdown(right, 180, patOptions, "runes", function(val)
+        if ns.charDb then
+            ns.charDb.pattern = val
+            MyStoreTab:Refresh()
+            if ns.Sync then ns.Sync:BroadcastMySummary(false) end
         end
-        local nextPat = ns.BANNER_PATTERNS[(idx % #ns.BANNER_PATTERNS) + 1]
-        ns.charDb.pattern = nextPat.id
-        MyStoreTab:Refresh()
-        if ns.Sync then ns.Sync:BroadcastMySummary(false) end
     end)
-    container.patBtn = patBtn
+    patDropdown:SetPoint("LEFT", patHeader, "RIGHT", 12, 0)
+    container.patDropdown = patDropdown
 
     -- Manual Trade Ad & Broadcast Buttons
     local adBtn = CreateFrame("Button", nil, right, "UIPanelButtonTemplate")
@@ -355,12 +348,8 @@ function MyStoreTab:Refresh()
         end
     end
 
-    if container.patBtn then
-        local patLabel = "Clean / Solid"
-        for _, p in ipairs(ns.BANNER_PATTERNS) do
-            if p.id == db.pattern then patLabel = p.label break end
-        end
-        container.patBtn:SetText(patLabel .. "  >")
+    if container.patDropdown then
+        container.patDropdown:SetValue(db.pattern or "none")
     end
 
     for _, row in ipairs(serviceRows) do

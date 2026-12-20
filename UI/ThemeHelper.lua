@@ -141,3 +141,93 @@ function Theme.PostTradeAd()
         ns.Print("Not in a Trade channel. Preview: " .. msg)
     end
 end
+
+local activeDropdownMenu
+
+function Theme.CloseDropdowns()
+    if activeDropdownMenu and activeDropdownMenu:IsShown() then
+        activeDropdownMenu:Hide()
+    end
+    activeDropdownMenu = nil
+end
+
+function Theme.CreateDropdown(parent, width, options, initialValue, onSelect)
+    local btn = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    btn:SetSize(width, 22)
+
+    local arrow = btn:CreateTexture(nil, "OVERLAY")
+    arrow:SetSize(14, 14)
+    arrow:SetPoint("RIGHT", -4, 0)
+    arrow:SetTexture("Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up")
+
+    local menu = CreateFrame("Frame", nil, btn, "BackdropTemplate")
+    menu:SetFrameStrata("FULLSCREEN_DIALOG")
+    menu:SetPoint("TOPLEFT", btn, "BOTTOMLEFT", 0, -2)
+    menu:SetWidth(math.max(width, 130))
+    menu:SetBackdrop(Theme.INSET_BACKDROP)
+    menu:SetBackdropColor(0.06, 0.05, 0.04, 0.98)
+    menu:SetBackdropBorderColor(0.65, 0.50, 0.22, 0.95)
+    Theme.ApplySolidBackground(menu, 0.06, 0.05, 0.04, 0.98)
+    menu:EnableMouse(true)
+    menu:Hide()
+
+    local selectedValue = initialValue or (options[1] and options[1].value)
+
+    local function UpdateLabel()
+        local label = tostring(selectedValue or "")
+        for _, opt in ipairs(options) do
+            if opt.value == selectedValue then
+                label = opt.label
+                break
+            end
+        end
+        btn:SetText(label .. "   ")
+    end
+
+    for i, opt in ipairs(options) do
+        local item = CreateFrame("Button", nil, menu)
+        item:SetHeight(20)
+        item:SetPoint("TOPLEFT", 6, -(6 + (i - 1) * 21))
+        item:SetPoint("TOPRIGHT", -6, -(6 + (i - 1) * 21))
+
+        local hl = item:CreateTexture(nil, "HIGHLIGHT")
+        hl:SetAllPoints()
+        hl:SetColorTexture(0.85, 0.65, 0.15, 0.25)
+
+        local txt = item:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        txt:SetPoint("LEFT", 4, 0)
+        txt:SetText(opt.label)
+
+        item:SetScript("OnClick", function()
+            selectedValue = opt.value
+            UpdateLabel()
+            menu:Hide()
+            activeDropdownMenu = nil
+            if onSelect then onSelect(opt.value, opt.label) end
+        end)
+    end
+    menu:SetHeight(12 + #options * 21)
+
+    btn:SetScript("OnClick", function()
+        if menu:IsShown() then
+            menu:Hide()
+            activeDropdownMenu = nil
+        else
+            Theme.CloseDropdowns()
+            menu:Show()
+            activeDropdownMenu = menu
+        end
+    end)
+
+    function btn:SetValue(val)
+        selectedValue = val
+        UpdateLabel()
+    end
+
+    function btn:GetValue()
+        return selectedValue
+    end
+
+    UpdateLabel()
+    return btn
+end

@@ -423,19 +423,18 @@ local function BuildFrame()
     end)
     frame.viewBtn = viewBtn
 
-    local sortBtn = CreateFrame("Button", nil, toolbar, "UIPanelButtonTemplate")
-    sortBtn:SetSize(134, 22)
-    sortBtn:SetPoint("RIGHT", viewBtn, "LEFT", -6, 0)
-    sortBtn:SetScript("OnClick", function()
-        local cur = ns.db.sortBy or "online"
-        local idx = 1
-        for i, opt in ipairs(SORT_OPTIONS) do
-            if opt.id == cur then idx = i break end
+    local sortOptions = {}
+    for _, opt in ipairs(SORT_OPTIONS) do
+        table.insert(sortOptions, { value = opt.id, label = opt.label })
+    end
+    local sortDropdown = ns.Theme.CreateDropdown(toolbar, 152, sortOptions, "online", function(val)
+        if ns.db then
+            ns.db.sortBy = val
+            MainFrame:RefreshResults()
         end
-        ns.db.sortBy = SORT_OPTIONS[(idx % #SORT_OPTIONS) + 1].id
-        MainFrame:RefreshResults()
     end)
-    frame.sortBtn = sortBtn
+    sortDropdown:SetPoint("RIGHT", viewBtn, "LEFT", -6, 0)
+    frame.sortDropdown = sortDropdown
 
     -- Results ScrollFrame
     local resultsBox = CreateFrame("Frame", nil, browser, "BackdropTemplate")
@@ -489,11 +488,8 @@ function MainFrame:RefreshResults()
 
     frame.countText:SetText(string.format("Showing |cffffd100%d|r %s", #stores, #stores == 1 and "storefront" or "storefronts"))
     frame.viewBtn:SetText(viewMode == "grid" and "View: 2-Col Cards" or "View: Compact List")
-    for _, opt in ipairs(SORT_OPTIONS) do
-        if opt.id == sortBy then
-            frame.sortBtn:SetText(opt.label)
-            break
-        end
+    if frame.sortDropdown then
+        frame.sortDropdown:SetValue(sortBy)
     end
 
     for _, c in ipairs(cardPool) do c:Hide() end
@@ -576,6 +572,7 @@ end
 
 function MainFrame:Refresh()
     if not frame then return end
+    ns.Theme.CloseDropdowns()
     if ns.charDb then
         local srvCount = #(ns.charDb.services or {})
         frame.statusBtn:SetText("My Shop: " .. (ns.charDb.status or "Offline"))

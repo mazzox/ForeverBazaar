@@ -3,9 +3,15 @@
 ## Notes: Player service marketplace & customizable storefronts for WoW: Forever (Portals, Summons, Lockpicking, Enchants).
 ## Author: ForeverBazaar Contributors
 ## Version: 0.1.0
+## IconTexture: Interface\Icons\INV_Misc_Coin_01
 ## X-License: GPL-3.0
+# ## X-Curse-Project-ID: <YOUR_CURSEFORGE_PROJECT_ID>
+# ## X-Wago-ID: <YOUR_WAGO_PROJECT_ID>
 ## SavedVariables: ForeverBazaarDB
 ## SavedVariablesPerCharacter: ForeverBazaarCharDB
+
+# Libraries
+embeds.xml
 
 # Core
 Core\Data.lua

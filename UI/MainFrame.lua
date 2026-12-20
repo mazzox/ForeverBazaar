@@ -119,7 +119,7 @@ end
 local function AcquireCard(i)
     if cardPool[i] then return cardPool[i] end
     local card = CreateFrame("Frame", nil, frame.scrollChild, "BackdropTemplate")
-    card:SetSize(302, 166)
+    card:SetSize(296, 166)
     card:SetBackdrop(ns.Theme.CARD_BACKDROP)
     card:SetBackdropColor(0.08, 0.06, 0.05, 0.96)
 
@@ -174,17 +174,17 @@ local function AcquireCard(i)
     card.srvLine:SetWordWrap(false)
 
     card.openBtn = CreateFrame("Button", nil, card, "UIPanelButtonTemplate")
-    card.openBtn:SetSize(116, 22)
-    card.openBtn:SetPoint("BOTTOMLEFT", 8, 8)
+    card.openBtn:SetSize(112, 22)
+    card.openBtn:SetPoint("BOTTOMLEFT", 10, 8)
     card.openBtn:SetText("Open Store")
 
     card.whisperBtn = CreateFrame("Button", nil, card, "UIPanelButtonTemplate")
-    card.whisperBtn:SetSize(80, 22)
+    card.whisperBtn:SetSize(78, 22)
     card.whisperBtn:SetPoint("LEFT", card.openBtn, "RIGHT", 6, 0)
     card.whisperBtn:SetText("Whisper")
 
     card.inviteBtn = CreateFrame("Button", nil, card, "UIPanelButtonTemplate")
-    card.inviteBtn:SetSize(76, 22)
+    card.inviteBtn:SetSize(74, 22)
     card.inviteBtn:SetPoint("LEFT", card.whisperBtn, "RIGHT", 6, 0)
     card.inviteBtn:SetText("Invite")
 
@@ -514,7 +514,7 @@ function MainFrame:RefreshResults()
             local card = AcquireCard(i)
             local col = (i - 1) % 2
             local row = math.floor((i - 1) / 2)
-            card:SetPoint("TOPLEFT", col * 310, -(row * 174))
+            card:SetPoint("TOPLEFT", col * 306, -(row * 174))
 
             local preset = ns.Theme.GetPreset(store.presetId)
             local r, g, b, a = ns.Theme.GetStatusBorderColor(store.status, store.presetId)

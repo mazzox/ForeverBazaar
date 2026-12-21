@@ -74,7 +74,10 @@ function Theme.FormatPrice(priceStr)
     if lower:find("tip") or lower:find("free") then
         return "|cff4ade80" .. priceStr .. "|r"
     end
-    return "|cffffd100" .. priceStr .. "|r"
+    local formatted = priceStr
+        :gsub("(%d+)g", "|cffffd100%1|r|TInterface\\MoneyFrame\\UI-GoldIcon:11:11:1:0|t")
+        :gsub("(%d+)s", "|cffd1d5db%1|r|TInterface\\MoneyFrame\\UI-SilverIcon:11:11:1:0|t")
+    return formatted
 end
 
 function Theme.GetClassHex(wowClass)

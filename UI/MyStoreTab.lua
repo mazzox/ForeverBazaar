@@ -77,10 +77,16 @@ function MyStoreTab:Build(parent)
     srvHeader:SetPoint("TOPLEFT", 14, -10)
     srvHeader:SetText("|cffffd1002. Service Menu & Pricing|r")
 
-    local srvNameBox = CreateLabeledInput(left, "Service Name", 252, srvHeader, "BOTTOMLEFT", 0, -8)
-    local goldBox = CreateLabeledInput(left, "Gold", 54, srvHeader, "BOTTOMLEFT", 268, -8)
+    local srvNameBox = CreateLabeledInput(left, "Service Name", 200, srvHeader, "BOTTOMLEFT", 0, -8)
+    local goldBox = CreateLabeledInput(left, "Gold", 44, srvHeader, "BOTTOMLEFT", 216, -8)
     goldBox:SetNumeric(true)
-    goldBox:SetText("5")
+    goldBox:SetMaxLetters(4)
+    goldBox:SetText("0")
+
+    local silverBox = CreateLabeledInput(left, "Silver", 44, srvHeader, "BOTTOMLEFT", 272, -8)
+    silverBox:SetNumeric(true)
+    silverBox:SetMaxLetters(2)
+    silverBox:SetText("0")
 
     local catLabel = left:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     catLabel:SetPoint("TOPLEFT", srvHeader, "BOTTOMLEFT", 336, -8)
@@ -96,6 +102,11 @@ function MyStoreTab:Build(parent)
     local tipCheck = CreateFrame("CheckButton", nil, left, "UICheckButtonTemplate")
     tipCheck:SetSize(22, 22)
     tipCheck:SetPoint("TOPLEFT", left, "TOPLEFT", 11, -72)
+    tipCheck:SetScript("OnClick", function(self)
+        local isTip = self:GetChecked()
+        goldBox:SetAlpha(isTip and 0.45 or 1.0)
+        silverBox:SetAlpha(isTip and 0.45 or 1.0)
+    end)
     local tipLabel = left:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     tipLabel:SetPoint("LEFT", tipCheck, "RIGHT", 3, 0)
     tipLabel:SetText("Tip / Free")
@@ -118,7 +129,22 @@ function MyStoreTab:Build(parent)
             ns.Print("Enter a service name first.")
             return
         end
-        local price = tipCheck:GetChecked() and "Tip" or (tostring(tonumber(goldBox:GetText()) or 5) .. "g")
+        local price
+        if tipCheck:GetChecked() then
+            price = "Tip"
+        else
+            local g = math.max(0, tonumber(goldBox:GetText()) or 0)
+            local s = math.min(99, math.max(0, tonumber(silverBox:GetText()) or 0))
+            if g > 0 and s > 0 then
+                price = string.format("%dg %ds", g, s)
+            elseif g > 0 then
+                price = string.format("%dg", g)
+            elseif s > 0 then
+                price = string.format("%ds", s)
+            else
+                price = "Tip"
+            end
+        end
         local matsVal = matsDropdown:GetValue()
         table.insert(ns.charDb.services, {
             name = name,

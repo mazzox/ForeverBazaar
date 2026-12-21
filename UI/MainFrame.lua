@@ -202,16 +202,17 @@ local function AcquireListRow(i)
     row:SetBackdrop(ns.Theme.INSET_BACKDROP)
     row:SetBackdropColor(0.08, 0.06, 0.05, 0.94)
 
-    row.favBtn = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
-    row.favBtn:SetSize(22, 22)
-    row.favBtn:SetPoint("LEFT", 6, 0)
-    row.favIcon = row.favBtn:CreateTexture(nil, "OVERLAY")
-    row.favIcon:SetSize(13, 13)
-    row.favIcon:SetPoint("CENTER")
-    row.favIcon:SetTexture(ns.Theme.STAR_ICON)
+    row.emblemFrame = CreateFrame("Frame", nil, row, "BackdropTemplate")
+    row.emblemFrame:SetSize(24, 24)
+    row.emblemFrame:SetPoint("LEFT", 6, 0)
+    row.emblemFrame:SetBackdrop(ns.Theme.INSET_BACKDROP)
+    row.emblemFrame:SetBackdropColor(0.04, 0.03, 0.03, 0.95)
+    row.emblemIcon = row.emblemFrame:CreateTexture(nil, "ARTWORK")
+    row.emblemIcon:SetPoint("TOPLEFT", 3, -3)
+    row.emblemIcon:SetPoint("BOTTOMRIGHT", -3, 3)
 
     row.title = row:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    row.title:SetPoint("LEFT", row.favBtn, "RIGHT", 8, 0)
+    row.title:SetPoint("LEFT", row.emblemFrame, "RIGHT", 8, 0)
     row.title:SetWidth(196)
     row.title:SetJustifyH("LEFT")
     row.title:SetWordWrap(false)
@@ -290,8 +291,8 @@ local function BuildFrame()
 
         tab.activeBar = tab:CreateTexture(nil, "OVERLAY")
         tab.activeBar:SetHeight(2)
-        tab.activeBar:SetPoint("BOTTOMLEFT", 4, 3)
-        tab.activeBar:SetPoint("BOTTOMRIGHT", -4, 3)
+        tab.activeBar:SetPoint("TOPLEFT", 4, -3)
+        tab.activeBar:SetPoint("TOPRIGHT", -4, -3)
         tab.activeBar:SetColorTexture(1, 0.82, 0, 0.95)
         tab.activeBar:Hide()
 
@@ -313,32 +314,47 @@ local function BuildFrame()
         return tab
     end
 
-    local myTabBtn = CreateFolderTab(frame, 156, "My Storefront & Theme", function()
-        filterState.tab = "mystore"
-        MainFrame:Refresh()
-    end)
-    myTabBtn:SetPoint("RIGHT", closeBtn, "LEFT", -8, 0)
-    frame.myTabBtn = myTabBtn
-
-    local browseTabBtn = CreateFolderTab(frame, 122, "Browse Bazaar", function()
+    -- Bottom Folder Tabs (Auction House style)
+    local browseTabBtn = CreateFolderTab(frame, 134, "Browse Bazaar", function()
         filterState.tab = "browser"
         MainFrame:Refresh()
     end)
-    browseTabBtn:SetPoint("RIGHT", myTabBtn, "LEFT", -4, 0)
+    browseTabBtn:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 18, 4)
+    browseTabBtn:SetFrameLevel(frame:GetFrameLevel() + 2)
     frame.browseTabBtn = browseTabBtn
 
-    local statusBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    statusBtn:SetSize(128, 24)
-    statusBtn:SetPoint("RIGHT", browseTabBtn, "LEFT", -10, 0)
-    statusBtn:SetScript("OnClick", function()
-        ns.CycleMyStatus()
+    local myTabBtn = CreateFolderTab(frame, 168, "My Storefront & Theme", function()
+        filterState.tab = "mystore"
+        MainFrame:Refresh()
     end)
-    ns.Theme.AttachTooltip(statusBtn, "My Shop Status", "Click to cycle between Open (visible to others), Busy, and Offline (hidden).")
-    frame.statusBtn = statusBtn
+    myTabBtn:SetPoint("LEFT", browseTabBtn, "RIGHT", 4, 0)
+    myTabBtn:SetFrameLevel(frame:GetFrameLevel() + 2)
+    frame.myTabBtn = myTabBtn
+
+    -- Clean Top-Right Header Controls: Options + My Shop Status Dropdown
+    local statusOptions = {
+        { value = "Open",    label = ns.Theme.GetStatusBadgeText("Open") },
+        { value = "Busy",    label = ns.Theme.GetStatusBadgeText("Busy") },
+        { value = "Offline", label = ns.Theme.GetStatusBadgeText("Offline") },
+    }
+    local statusDropdown = ns.Theme.CreateDropdown(frame, 118, statusOptions, (ns.charDb and ns.charDb.status) or "Offline", function(val)
+        if not ns.charDb then return end
+        ns.charDb.status = val
+        if ns.Sync then ns.Sync:BroadcastMySummary(true) end
+        if ns.MinimapBtn and ns.MinimapBtn.Refresh then ns.MinimapBtn:Refresh() end
+        MainFrame:Refresh()
+    end)
+    statusDropdown:SetPoint("RIGHT", closeBtn, "LEFT", -8, 0)
+    ns.Theme.AttachTooltip(statusDropdown, "My Shop Status", "Open = visible to others, Busy = away/slow reply, Offline = hidden.")
+    frame.statusDropdown = statusDropdown
+
+    local statusLbl = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    statusLbl:SetPoint("RIGHT", statusDropdown, "LEFT", -6, 0)
+    statusLbl:SetText("My Shop:")
 
     local optionsBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    optionsBtn:SetSize(68, 24)
-    optionsBtn:SetPoint("RIGHT", statusBtn, "LEFT", -6, 0)
+    optionsBtn:SetSize(72, 22)
+    optionsBtn:SetPoint("RIGHT", statusLbl, "LEFT", -12, 0)
     optionsBtn:SetText("Options")
     optionsBtn:SetScript("OnClick", function()
         if ns.SettingsModal and ns.SettingsModal.Toggle then
@@ -719,13 +735,9 @@ function MainFrame:RefreshResults()
             row:SetPoint("TOPLEFT", 0, -((i - 1) * 40))
             local r, g, b, a = ns.Theme.GetStatusBorderColor(store.status, store.presetId)
             row:SetBackdropBorderColor(r, g, b, a)
-            local isFav = ns.StoreManager:IsFavorite(store.owner)
-            row.favIcon:SetDesaturated(not isFav)
-            row.favIcon:SetAlpha(isFav and 1.0 or 0.45)
-            row.favBtn:SetScript("OnClick", function()
-                ns.StoreManager:ToggleFavorite(store.owner)
-                MainFrame:RefreshResults()
-            end)
+            local preset = ns.Theme.GetPreset(store.presetId)
+            row.emblemIcon:SetTexture(store.emblem or preset.emblem)
+            row.emblemFrame:SetBackdropBorderColor(r, g, b, a)
             row.title:SetText(store.shopName or store.owner)
             row.meta:SetText((store.zone or "Azeroth") .. " • " .. ns.Theme.GetStatusBadgeText(store.status))
             row.openBtn:SetScript("OnClick", function() ns.StoreModal:Open(store.owner) end)
@@ -742,7 +754,9 @@ function MainFrame:Refresh()
     ns.Theme.CloseDropdowns()
     if ns.charDb then
         local srvCount = #(ns.charDb.services or {})
-        frame.statusBtn:SetText("My Shop: " .. (ns.charDb.status or "Offline"))
+        if frame.statusDropdown then
+            frame.statusDropdown:SetValue(ns.charDb.status or "Offline")
+        end
         frame.myBoxTitle:SetText(ns.charDb.shopName or "My Bazaar")
         frame.myBoxMeta:SetText(ns.Theme.GetStatusBadgeText(ns.charDb.status) .. " • " .. srvCount .. (srvCount == 1 and " service" or " services"))
     end

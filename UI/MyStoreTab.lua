@@ -280,7 +280,24 @@ function MyStoreTab:Build(parent)
         container.emblemButtons[emb.texture] = btn
     end
 
-    -- Ad Channel Dropdown (right above Post Ad & Broadcast)
+    -- Auto-Saved / How to Go Live Hint
+    local hintBox = CreateFrame("Frame", nil, right, "BackdropTemplate")
+    hintBox:SetPoint("TOPLEFT", emblemHeader, "BOTTOMLEFT", 0, -52)
+    hintBox:SetPoint("TOPRIGHT", right, "TOPRIGHT", -12, 0)
+    hintBox:SetHeight(56)
+    hintBox:SetBackdrop(ns.Theme.INSET_BACKDROP)
+    hintBox:SetBackdropColor(0.04, 0.03, 0.03, 0.85)
+    hintBox:SetBackdropBorderColor(0.30, 0.23, 0.12, 0.8)
+
+    local hintText = hintBox:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    hintText:SetPoint("TOPLEFT", 10, -8)
+    hintText:SetPoint("BOTTOMRIGHT", -10, 8)
+    hintText:SetJustifyH("LEFT")
+    hintText:SetJustifyV("TOP")
+    hintText:SetSpacing(3)
+    hintText:SetText("|cffffd100Auto-Saved & Live Sync|r\n1. Add a service on the left.  2. Set |cff4ade80My Shop: Open|r above.\nOther ForeverBazaar users will see your storefront automatically.")
+
+    -- Ad Channel Dropdown (right above Post Chat Ad)
     local chLbl = right:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     chLbl:SetPoint("BOTTOMLEFT", right, "BOTTOMLEFT", 12, 50)
     chLbl:SetText("|cffffd100Ad Channel|r")
@@ -292,25 +309,16 @@ function MyStoreTab:Build(parent)
     chDropdown:SetPoint("LEFT", chLbl, "RIGHT", 10, 0)
     container.chDropdown = chDropdown
 
-    -- Manual Trade Ad & Broadcast Buttons
+    -- Manual Chat Ad Button
     local adBtn = CreateFrame("Button", nil, right, "UIPanelButtonTemplate")
-    adBtn:SetSize(170, 26)
+    adBtn:SetHeight(26)
     adBtn:SetPoint("BOTTOMLEFT", right, "BOTTOMLEFT", 12, 12)
-    adBtn:SetText("Post Ad to Channel")
+    adBtn:SetPoint("BOTTOMRIGHT", right, "BOTTOMRIGHT", -12, 12)
+    adBtn:SetText("Post Chat Ad")
     adBtn:SetScript("OnClick", function()
         ns.Theme.PostTradeAd()
     end)
-
-    local syncBtn = CreateFrame("Button", nil, right, "UIPanelButtonTemplate")
-    syncBtn:SetSize(136, 26)
-    syncBtn:SetPoint("BOTTOMRIGHT", right, "BOTTOMRIGHT", -12, 12)
-    syncBtn:SetText("Broadcast Now")
-    syncBtn:SetScript("OnClick", function()
-        if ns.Sync then
-            ns.Sync:BroadcastMySummary(true)
-            ns.Print("Broadcasted your storefront to guild/group/nearby.")
-        end
-    end)
+    ns.Theme.AttachTooltip(adBtn, "Post Chat Ad", "Manually sends a visible ad message to your selected chat channel above.")
 
     return container
 end

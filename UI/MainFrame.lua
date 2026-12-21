@@ -333,6 +333,7 @@ local function BuildFrame()
     statusBtn:SetScript("OnClick", function()
         ns.CycleMyStatus()
     end)
+    ns.Theme.AttachTooltip(statusBtn, "My Shop Status", "Click to cycle between Open (visible to others), Busy, and Offline (hidden).")
     frame.statusBtn = statusBtn
 
     local optionsBtn = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
@@ -344,6 +345,7 @@ local function BuildFrame()
             ns.SettingsModal:Toggle()
         end
     end)
+    ns.Theme.AttachTooltip(optionsBtn, "Options & Quick Guide", "Configure minimap button, message templates, sync settings, and view slash commands.")
 
     -- Browser Container
     local browser = CreateFrame("Frame", nil, frame)
@@ -381,7 +383,7 @@ local function BuildFrame()
 
     local catLbl = sidebar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     catLbl:SetPoint("TOPLEFT", searchBox, "BOTTOMLEFT", -4, -14)
-    catLbl:SetText("|cffffd100V1 CATEGORIES|r")
+    catLbl:SetText("|cffffd100CATEGORIES|r")
 
     local cats = { "All", "Portals", "Summons", "Lockpicking", "Enchants", "Favorites" }
     for i, cat in ipairs(cats) do
@@ -429,12 +431,8 @@ local function BuildFrame()
         categoryButtons[cat] = rowBtn
     end
 
-    local profNote = sidebar:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    profNote:SetPoint("TOPLEFT", catLbl, "BOTTOMLEFT", 2, -(10 + #cats * 25))
-    profNote:SetText("Full Professions (v2 Soon)")
-
     local zoneLbl = sidebar:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    zoneLbl:SetPoint("TOPLEFT", profNote, "BOTTOMLEFT", -2, -14)
+    zoneLbl:SetPoint("TOPLEFT", catLbl, "BOTTOMLEFT", 0, -(16 + #cats * 25))
     zoneLbl:SetText("|cffffd100ZONE FILTER|r")
 
     local zoneBox = CreateFrame("EditBox", nil, sidebar, "InputBoxTemplate")
@@ -503,6 +501,7 @@ local function BuildFrame()
     adBtn:SetScript("OnClick", function()
         ns.Theme.PostTradeAd()
     end)
+    ns.Theme.AttachTooltip(adBtn, "Post Chat Ad", "Posts a visible ad message for your storefront to your selected chat channel.")
 
     -- Right Toolbar (Count + Sort + View Toggle)
     local toolbar = CreateFrame("Frame", nil, browser, "BackdropTemplate")
@@ -546,9 +545,10 @@ local function BuildFrame()
         if ns.Sync then
             ns.Sync:RequestMeshSync()
             ns.Sync:BroadcastMySummary(true)
-            ns.Print("Mesh sync & broadcast queued.")
+            ns.Print("Scanning for active storefronts...")
         end
     end)
+    ns.Theme.AttachTooltip(syncBtn, "Sync Storefronts", "Silently scans the ForeverBazaar channel, guild, and group for active shops.")
 
     -- Results ScrollFrame
     local resultsBox = CreateFrame("Frame", nil, browser, "BackdropTemplate")
@@ -568,12 +568,14 @@ local function BuildFrame()
     frame.scrollChild = scrollChild
 
     frame.emptyText = resultsBox:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    frame.emptyText:SetPoint("CENTER", 0, 14)
+    frame.emptyText:SetPoint("CENTER", 0, 20)
+    frame.emptyText:SetWidth(420)
+    frame.emptyText:SetJustifyH("CENTER")
     frame.emptyText:SetText("No storefronts match your current filters.")
 
     frame.resetBtn = CreateFrame("Button", nil, resultsBox, "UIPanelButtonTemplate")
-    frame.resetBtn:SetSize(116, 24)
-    frame.resetBtn:SetPoint("TOP", frame.emptyText, "BOTTOM", 0, -10)
+    frame.resetBtn:SetSize(124, 24)
+    frame.resetBtn:SetPoint("TOP", frame.emptyText, "BOTTOM", 0, -12)
     frame.resetBtn:SetText("Reset Filters")
     frame.resetBtn:SetScript("OnClick", function()
         filterState.category = "All"
@@ -584,6 +586,27 @@ local function BuildFrame()
         frame.zoneBox:SetText("")
         frame.openChk:SetChecked(false)
         MainFrame:RefreshResults()
+    end)
+
+    frame.emptySyncBtn = CreateFrame("Button", nil, resultsBox, "UIPanelButtonTemplate")
+    frame.emptySyncBtn:SetSize(116, 24)
+    frame.emptySyncBtn:SetPoint("TOPRIGHT", frame.emptyText, "BOTTOM", -6, -12)
+    frame.emptySyncBtn:SetText("Sync Now")
+    frame.emptySyncBtn:SetScript("OnClick", function()
+        if ns.Sync then
+            ns.Sync:RequestMeshSync()
+            ns.Sync:BroadcastMySummary(true)
+            ns.Print("Scanning for active storefronts...")
+        end
+    end)
+
+    frame.emptyShopBtn = CreateFrame("Button", nil, resultsBox, "UIPanelButtonTemplate")
+    frame.emptyShopBtn:SetSize(126, 24)
+    frame.emptyShopBtn:SetPoint("TOPLEFT", frame.emptyText, "BOTTOM", 6, -12)
+    frame.emptyShopBtn:SetText("Open My Shop")
+    frame.emptyShopBtn:SetScript("OnClick", function()
+        filterState.tab = "mystore"
+        MainFrame:Refresh()
     end)
 
     -- My Store Container
@@ -629,13 +652,25 @@ function MainFrame:RefreshResults()
 
     if #stores == 0 then
         frame.emptyText:Show()
-        frame.resetBtn:Show()
+        if #allStores == 0 then
+            frame.emptyText:SetText("No storefronts discovered yet.\nClick |cffffd100Sync Now|r to scan for nearby or realm shops, or set up your own!")
+            frame.resetBtn:Hide()
+            frame.emptySyncBtn:Show()
+            frame.emptyShopBtn:Show()
+        else
+            frame.emptyText:SetText("No storefronts match your current filters.")
+            frame.resetBtn:Show()
+            frame.emptySyncBtn:Hide()
+            frame.emptyShopBtn:Hide()
+        end
         frame.scrollChild:SetHeight(100)
         return
     end
 
     frame.emptyText:Hide()
     frame.resetBtn:Hide()
+    frame.emptySyncBtn:Hide()
+    frame.emptyShopBtn:Hide()
 
     if viewMode == "grid" then
         for i, store in ipairs(stores) do

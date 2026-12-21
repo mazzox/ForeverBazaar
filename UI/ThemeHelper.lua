@@ -59,6 +59,21 @@ function Theme.ApplySolidBackground(frame, r, g, b, a)
     return bg
 end
 
+function Theme.AttachTooltip(frame, title, body)
+    if not frame then return end
+    frame:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine(title, 1, 0.82, 0)
+        if body and body ~= "" then
+            GameTooltip:AddLine(body, 0.9, 0.9, 0.9, true)
+        end
+        GameTooltip:Show()
+    end)
+    frame:SetScript("OnLeave", function()
+        GameTooltip:Hide()
+    end)
+end
+
 function Theme.GetStatusBadgeText(status)
     if status == "Open" then
         return "|TInterface\\FriendsFrame\\StatusIcon-Online:12:12|t |cff4ade80Open|r"

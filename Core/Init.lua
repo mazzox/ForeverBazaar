@@ -97,6 +97,12 @@ eventFrame:SetScript("OnEvent", function(self, event, loadedName)
                 if ns.SettingsModal and ns.SettingsModal.Toggle then
                     ns.SettingsModal:Toggle()
                 end
+            elseif cmd == "debug" then
+                ns.debugComms = not ns.debugComms
+                ns.Print("Comms debug logging: " .. (ns.debugComms and "|cff4ade80ON|r" or "|cff94a3b8OFF|r"))
+                if ns.Sync and ns.Sync.GetStatusReport then
+                    ns.Print(ns.Sync:GetStatusReport())
+                end
             elseif cmd == "clear" and ns.DEV_MODE then
                 wipe(ns.StoreManager.stores)
                 ns.Print("Cleared local storefront directory cache.")

@@ -144,7 +144,7 @@ function Theme.GetAvailableAdChannels()
         local step = (type(list[3]) == "boolean") and 3 or 2
         for i = 1, #list, step do
             local id, name = list[i], list[i + 1]
-            if type(id) == "number" and type(name) == "string" and name ~= "" then
+            if type(id) == "number" and type(name) == "string" and name ~= "" and name:lower() ~= (ns.SYNC_CHANNEL_NAME or "foreverbazaar"):lower() then
                 table.insert(opts, { value = "CH:" .. id, label = id .. ". " .. name })
             end
         end

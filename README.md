@@ -89,7 +89,7 @@ ForeverBazaar is 100% free and open-source forever (no paid features or paywalls
 
 - **Bitcoin (BTC):** `bc1qju6vsjqwx7sn0gtahf4mrqscnrw326jwh0rwpp`
 - **Ethereum / USDC (Base or Arbitrum):** `0x193Cca3f2D59c12C2e35D020a0594f11e956c025`
-- **Solana (SOL / USDC):** `<YOUR_SOL_ADDRESS>`
+- **Solana (SOL / USDC):** `AFLYM9sguC5D2yZCQTXJ4BnWP9tdZAyfc74BzAtNSrQZ`
 
 *(Double-check the network before sending!)*
 
